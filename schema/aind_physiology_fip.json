@@ -41,6 +41,19 @@
           "description": "Red camera",
           "title": "Red Camera"
         },
+        "webcam": {
+          "default": null,
+          "description": "Webcam used to take a picture when the workflow starts. If None, the webcam is disabled.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/WebCamera"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Webcam"
+        },
         "light_source_uv": {
           "$ref": "#/$defs/LightSource",
           "description": "UV (415nm) light source",
@@ -715,6 +728,65 @@
         "subject"
       ],
       "title": "Session",
+      "type": "object"
+    },
+    "WebCamera": {
+      "description": "UVC webcam used to take a picture of the experimental setup when the workflow starts.",
+      "properties": {
+        "device_type": {
+          "const": "WebCamera",
+          "default": "WebCamera",
+          "title": "Device Type",
+          "type": "string"
+        },
+        "calibration": {
+          "default": null,
+          "description": "Calibration for the device.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/BaseModel"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "serial_number": {
+          "description": "USB serial number of the camera",
+          "title": "Serial Number",
+          "type": "string"
+        },
+        "focus": {
+          "default": null,
+          "description": "Manual focus value. If None, the camera keeps its current focus setting.",
+          "oneOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Focus"
+        },
+        "exposure": {
+          "default": null,
+          "description": "Manual exposure (log2 seconds). If None, the camera keeps its current exposure setting.",
+          "oneOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Exposure"
+        }
+      },
+      "required": [
+        "serial_number"
+      ],
+      "title": "WebCamera",
       "type": "object"
     },
     "ZmqConnection": {

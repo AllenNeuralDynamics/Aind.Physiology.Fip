@@ -14,6 +14,7 @@ from aind_physiology_fip.rig import (
     LightSourceCalibration,
     Networking,
     Ports,
+    WebCamera,
 )
 from aind_physiology_fip.task_logic import Measurement
 
@@ -62,6 +63,7 @@ def mock_rig() -> AindPhysioFipRig:
         computer_name="test_computer",
         camera_green_iso=FipCamera(serial_number="000000"),
         camera_red=FipCamera(serial_number="000001"),
+        webcam=WebCamera(serial_number="000002", focus=0, exposure=-5),
         light_source_blue=LightSource(
             calibration=mock_calibration,
             task=FipTask(

@@ -48,7 +48,7 @@ namespace AindPhysiologyFip
         public AindPhysioFipRig()
         {
             _aindBehaviorServicesPkgVersion = "0.13.9";
-            _version = "0.5.1";
+            _version = "0.5.4";
             _cameraGreenIso = new FipCamera();
             _cameraRed = new FipCamera();
             _lightSourceUv = new LightSource();
@@ -364,7 +364,7 @@ namespace AindPhysiologyFip
         {
             _name = "AindPhysioFip";
             _description = "";
-            _version = "0.5.1";
+            _version = "0.5.4";
         }
     
         protected AindPhysioFipTaskLogic(AindPhysioFipTaskLogic other)

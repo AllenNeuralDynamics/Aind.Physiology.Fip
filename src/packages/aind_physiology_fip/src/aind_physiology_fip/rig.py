@@ -27,6 +27,21 @@ class FipCamera(rig.Device):
     offset: Point2f = Field(default=Point2f(x=0, y=0), description="Offset (px)", validate_default=True)
 
 
+class WebCamera(rig.Device):
+    """UVC webcam used to take a picture of the experimental setup when the workflow starts."""
+
+    device_type: Literal["WebCamera"] = "WebCamera"
+    serial_number: str = Field(description="USB serial number of the camera")
+    focus: int | None = Field(
+        default=None,
+        description="Manual focus value. If None, the camera keeps its current focus setting.",
+    )
+    exposure: int | None = Field(
+        default=None,
+        description="Manual exposure (log2 seconds). If None, the camera keeps its current exposure setting.",
+    )
+
+
 class Networking(BaseModel):
     """Network configuration settings for ZeroMQ communication."""
 
@@ -102,6 +117,11 @@ class AindPhysioFipRig(rig.Rig):
     version: Literal[__semver__] = __semver__
     camera_green_iso: FipCamera = Field(title="G/Iso Camera", description="Camera for the green and iso channels")
     camera_red: FipCamera = Field(title="Red Camera", description="Red camera")
+    webcam: WebCamera | None = Field(
+        default=None,
+        title="Webcam",
+        description="Webcam used to take a picture when the workflow starts. If None, the webcam is disabled.",
+    )
     light_source_uv: LightSource = Field(title="UV light source", description="UV (415nm) light source")
     light_source_blue: LightSource = Field(title="Blue light source", description="Blue (470nm) light source")
     light_source_lime: LightSource = Field(title="Lime light source", description="Lime (560nm) light source")

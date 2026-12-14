@@ -679,6 +679,9 @@
             <Expression xsi:type="Combinator">
               <Combinator xsi:type="uvc:UvcCapture" />
             </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Image</Selector>
+            </Expression>
             <Expression xsi:type="rx:PublishSubject">
               <Name>WebcamFrames</Name>
             </Expression>
@@ -689,6 +692,7 @@
             <Edge From="2" To="3" Label="Source1" />
             <Edge From="3" To="4" Label="Source1" />
             <Edge From="4" To="5" Label="Source1" />
+            <Edge From="5" To="6" Label="Source1" />
           </Edges>
         </Workflow>
       </Expression>

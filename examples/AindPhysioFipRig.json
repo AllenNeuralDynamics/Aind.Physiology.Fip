@@ -24,6 +24,13 @@
       "y": 0.0
     }
   },
+  "webcam": {
+    "device_type": "WebCamera",
+    "calibration": null,
+    "serial_number": "000002",
+    "focus": 0,
+    "exposure": -5
+  },
   "light_source_uv": {
     "device_type": "LightSource",
     "calibration": null,

@@ -3,7 +3,7 @@
   "version": "0.5.4",
   "computer_name": "test_computer",
   "rig_name": "test_rig",
-  "data_directory": "C:/data",
+  "data_directory": "C:\\data",
   "camera_green_iso": {
     "device_type": "FipCamera",
     "calibration": null,
@@ -87,15 +87,5 @@
     "who_am_i": 1407,
     "serial_number": null,
     "port_name": "COM1"
-  },
-  "networking": {
-    "zmq_publisher": {
-      "connection_string": "@tcp://localhost:5556",
-      "topic": "fip"
-    },
-    "zmq_subscriber": {
-      "connection_string": "@tcp://localhost:5557",
-      "topic": "fip"
-    }
   }
 }

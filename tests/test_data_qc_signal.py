@@ -1,3 +1,4 @@
+import pytest
 from aind_physiology_fip.data_qc import FipChannelSignalTestSuite
 from contraqctor.qc import ContextExportableObj, Status
 
@@ -65,3 +66,52 @@ def test_sudden_changes_respects_configured_limit(session_factory):
     root = session_factory(spike_at=("ROI_2", 50, 1500.0))
     assert all(r.status == Status.PASSED for r in _suite(root, sudden_change_limit=2000).test_sudden_changes())
     assert any(r.status == Status.FAILED for r in _suite(root, sudden_change_limit=1000).test_sudden_changes())
+
+
+def _saturation_status_by_roi(root, **kwargs):
+    return {f"ROI_{i}": r.status for i, r in enumerate(_suite(root, **kwargs).test_saturation())}
+
+
+def test_saturation_passes_on_nominal_data(session_factory):
+    """One result per ROI_N column, all passing with a saturated fraction of 0."""
+    results = list(_suite(session_factory(n_fibers=3)).test_saturation())
+    assert len(results) == 3
+    assert all(r.status == Status.PASSED and r.result == 0.0 for r in results)
+
+
+def test_saturation_fails_only_the_saturated_roi(session_factory):
+    """A fully saturated ROI fails; the others pass."""
+    root = session_factory(saturate=("ROI_3", 1.0, 65535.0))
+    assert _saturation_status_by_roi(root) == {
+        "ROI_0": Status.PASSED,
+        "ROI_1": Status.PASSED,
+        "ROI_2": Status.PASSED,
+        "ROI_3": Status.FAILED,
+    }
+
+
+def test_saturation_counts_values_just_below_the_max(session_factory):
+    """ROI means a hair below 65535 (one unsaturated pixel) still count as saturated."""
+    root = session_factory(saturate=("ROI_0", 1.0, 65534.8))
+    assert _saturation_status_by_roi(root)["ROI_0"] == Status.FAILED
+
+
+@pytest.mark.parametrize(("fraction", "expected"), [(0.7, Status.PASSED), (0.8, Status.FAILED)])
+def test_saturation_respects_fraction_limit(session_factory, fraction, expected):
+    """The default limit of 0.75 splits partially saturated ROIs."""
+    root = session_factory(saturate=("ROI_1", fraction, 65535.0))
+    assert _saturation_status_by_roi(root)["ROI_1"] == expected
+
+
+def test_saturation_respects_custom_limit(session_factory):
+    """A partially saturated ROI fails under a lower custom limit."""
+    root = session_factory(saturate=("ROI_1", 0.5, 65535.0))
+    assert _saturation_status_by_roi(root)["ROI_1"] == Status.PASSED
+    assert _saturation_status_by_roi(root, saturation_fraction_limit=0.4)["ROI_1"] == Status.FAILED
+
+
+@pytest.mark.parametrize("limit", [0.0, -0.1, 1.5, float("nan")])
+def test_saturation_rejects_invalid_limit(session_factory, limit):
+    """Limits outside (0, 1] are rejected."""
+    with pytest.raises(ValueError):
+        _suite(session_factory(), saturation_fraction_limit=limit)

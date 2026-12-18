@@ -29,6 +29,7 @@ def test_run_tests_runs_every_qc_suite_per_channel(results):
         "test_sensor_floor",
         "test_has_nans",
         "test_sudden_changes",
+        "test_saturation",
         "test_frame_count",
         "test_roi_selection",
     } <= names

@@ -170,7 +170,6 @@ Once the workflow is running, a UI will pop up and users can start acquisition b
 
 The workflow also serves `Start` and `Stop` over the [sprig](https://github.com/bruno-f-cruz/sprig) protocol, doing what the `Start` and `Stop` buttons do.
 It listens on ports 5610, 5611 and 5612 (`zmq://localhost`).
-Protocol messages are recorded next to the fib logs, in `{session}/fib/Fip/`.
 To try it, open the workflow and run `uv run scripts/protocol_check.py` from the repository root; it asks before sending each request.
 
 ## Contributors

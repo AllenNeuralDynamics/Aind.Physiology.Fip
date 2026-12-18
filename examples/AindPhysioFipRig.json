@@ -3,7 +3,7 @@
   "version": "0.6.0",
   "computer_name": "test_computer",
   "rig_name": "test_rig",
-  "data_directory": "C:\\data",
+  "data_directory": "C:/data",
   "camera_green_iso": {
     "device_type": "FipCamera",
     "calibration": null,

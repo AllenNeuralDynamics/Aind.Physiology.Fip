@@ -7,7 +7,7 @@
                  xmlns:p2="clr-namespace:Bonsai.Sprig;assembly=Bonsai.Sprig"
                  xmlns:p3="clr-namespace:AllenNeuralDynamics.Core;assembly=AllenNeuralDynamics.Core"
                  xmlns="https://bonsai-rx.org/2018/workflow">
-  <Description>Serves the Fip sprig protocol: Start and Stop do what the Start and Stop buttons do. Protocol messages are recorded with the fib logs.</Description>
+  <Description>Serves the Fip sprig protocol: Start and Stop do what the Start and Stop buttons do. Protocol messages are recorded with the fib logs. The recording gate (SubscribeWhen StartLogging, TakeUntil EndExperiment + 1 s) mirrors the loggers' gate in main.bonsai and must change with it. Recording starts with logging, so the Start request itself is not in rpc.jsonl; its reply and everything after are.</Description>
   <Workflow>
     <Nodes>
       <Expression xsi:type="ExternalizedMapping">
@@ -355,6 +355,7 @@
           <p2:Append>true</p2:Append>
         </Combinator>
       </Expression>
+      <!-- Recording gate: mirrors the loggers' gate in main.bonsai and must change with it. -->
       <Expression xsi:type="SubscribeSubject">
         <Name>EndExperiment</Name>
       </Expression>

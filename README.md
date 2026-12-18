@@ -166,6 +166,13 @@ The workflow also stops on its own, as if `Stop` were pressed, the next time the
 
 Once the workflow is running, a UI will pop up and users can start acquisition by clicking `Start`. The system will then begin to acquire data from the cameras and store it in the specified session directory. Once the session is ready to stop, users can click `Stop` in the UI. The system will then save the session data and stop/close the workflow.
 
+#### Starting and stopping over sprig
+
+The workflow also serves `Start` and `Stop` over the [sprig](https://github.com/bruno-f-cruz/sprig) protocol, doing what the `Start` and `Stop` buttons do.
+It listens on ports 5610, 5611 and 5612 (`zmq://localhost`).
+Protocol messages are recorded next to the fib logs, in `{session}/fib/Fip/`.
+To try it, open the workflow and run `uv run scripts/protocol_check.py` from the repository root; it asks before sending each request.
+
 ## Contributors
 
 Contributions to this repository are welcome! However, please ensure that your code adheres to the recommended DevOps practices below:

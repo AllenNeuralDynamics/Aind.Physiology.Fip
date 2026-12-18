@@ -11,7 +11,7 @@ operations:
   Start:
     request: StartRequest
     reply: StartReply
-    errors: [AlreadyRunning, StartTimedOut]
+    errors: [AlreadyRunning, NotReady, StartTimedOut]
     description: Start the acquisition; replies once the experiment is running
   Stop:
     request: StopRequest
@@ -29,6 +29,9 @@ types:
   StopReply: {}
 
   AlreadyRunning: {}
+
+  NotReady:
+    description: The cameras are not ready yet; nothing was pressed
 
   StartTimedOut:
     properties:

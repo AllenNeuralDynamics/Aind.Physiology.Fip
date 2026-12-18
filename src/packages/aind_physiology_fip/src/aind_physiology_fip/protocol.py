@@ -24,7 +24,7 @@ operations:
   Start:
     request: StartRequest
     reply: StartReply
-    errors: [AlreadyRunning, StartTimedOut]
+    errors: [AlreadyRunning, NotReady, StartTimedOut]
     description: Start the acquisition; replies once the experiment is running
   Stop:
     request: StopRequest
@@ -42,6 +42,9 @@ types:
   StopReply: {}
 
   AlreadyRunning: {}
+
+  NotReady:
+    description: The cameras are not ready yet; nothing was pressed
 
   StartTimedOut:
     properties:
@@ -73,6 +76,10 @@ class AlreadyRunning(Model):
     pass
 
 
+class NotReady(Model):
+    """The cameras are not ready yet; nothing was pressed"""
+
+
 class StartTimedOut(Model):
     waited_s: float = Field(description='Seconds waited for the experiment to start')
 
@@ -84,5 +91,5 @@ class NotRunning(Model):
 class FipProtocol(BaseProtocol, spec=SPEC):
     """Start and stop the FIP acquisition, the same as the Start and Stop buttons of the workflow."""
 
-    start: Rpc[StartRequest, StartReply] = rpc(errors=[AlreadyRunning, StartTimedOut], description='Start the acquisition; replies once the experiment is running')
+    start: Rpc[StartRequest, StartReply] = rpc(errors=[AlreadyRunning, NotReady, StartTimedOut], description='Start the acquisition; replies once the experiment is running')
     stop: Rpc[StopRequest, StopReply] = rpc(errors=[NotRunning], description='Stop the acquisition')

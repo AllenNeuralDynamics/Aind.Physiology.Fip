@@ -36,6 +36,7 @@ class SessionSpec:
     drop_frame_at: int | None = None  # row after which the camera frame counter skips one extra stride
     nan_at: tuple[str, int] | None = None  # (column, row)
     spike_at: tuple[str, int, float] | None = None  # (column, row, magnitude)
+    saturate: tuple[str, float, float] | None = None  # (column, fraction of rows from the start, value)
     clock_drift_s: float = 0.0  # extra seconds added to the camera clock on every frame
     period_jitter_s: float = 0.0  # std of the noise added to the reference clock
     raw_frames: int | None = None  # number of frames in the .bin files, defaults to n_frames
@@ -84,6 +85,9 @@ def _channel_df(
     if spec.nan_at is not None:
         col, row = spec.nan_at
         df.loc[row, col] = np.nan
+    if spec.saturate is not None and spec.saturate[0] in df.columns:
+        col, fraction, value = spec.saturate
+        df.loc[: round(fraction * n_rows) - 1, col] = value
     return df
 
 

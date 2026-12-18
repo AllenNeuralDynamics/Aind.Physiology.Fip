@@ -355,7 +355,6 @@
           <p2:Append>true</p2:Append>
         </Combinator>
       </Expression>
-      <!-- Recording gate: mirrors the loggers' gate in main.bonsai and must change with it. -->
       <Expression xsi:type="SubscribeSubject">
         <Name>EndExperiment</Name>
       </Expression>

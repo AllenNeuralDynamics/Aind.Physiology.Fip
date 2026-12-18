@@ -24,6 +24,3 @@ data = ["contraqctor>=0.7.1,<0.8", "opencv-python"]
 
 [project.scripts]
 fip = "aind_physiology_fip.cli:main"
-
-[tool.ruff]
-extend-exclude = ["src/aind_physiology_fip/protocol.py"]

@@ -171,6 +171,7 @@ Once the workflow is running, a UI will pop up and users can start acquisition b
 The workflow also serves `Start` and `Stop` over the [sprig](https://github.com/bruno-f-cruz/sprig) protocol, doing what the `Start` and `Stop` buttons do.
 It listens on `zmq://localhost`, ports 5610 (requests) and 5611 (events).
 The generated Python client is `aind_physiology_fip.protocol.FipProtocol`.
+The Python client needs the `protocol` extra: `pip install aind-physiology-fip[protocol]`.
 
 ## Contributors
 

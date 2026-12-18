@@ -11,7 +11,7 @@ requires-python = ">=3.11"
 version = "0.6.0"
 readme = { file = "README.md", content-type = "text/markdown" }
 classifiers = ["Programming Language :: Python :: 3.11", "License :: OSI Approved :: MIT License", "Operating System :: Microsoft :: Windows"]
-dependencies = ["aind_behavior_services>=0.13.6", "pydantic-settings", "sprigpy>=0.1.0.dev2"]
+dependencies = ["aind_behavior_services>=0.13.6", "pydantic-settings"]
 
 [project.urls]
 Documentation = "https://allenneuraldynamics.github.io/Aind.Physiology.Fip/"
@@ -21,6 +21,7 @@ Changelog = "https://github.com/AllenNeuralDynamics/Aind.Physiology.Fip/releases
 
 [project.optional-dependencies]
 data = ["contraqctor>=0.7.1,<0.8", "opencv-python"]
+protocol = ["sprigpy>=0.1.0"]
 
 [project.scripts]
 fip = "aind_physiology_fip.cli:main"

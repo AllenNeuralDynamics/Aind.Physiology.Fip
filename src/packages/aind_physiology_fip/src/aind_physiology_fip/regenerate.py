@@ -4,7 +4,6 @@ from pathlib import Path
 import pydantic
 from aind_behavior_services.schema import BonsaiSgenSerializers, convert_pydantic_to_bonsai
 from aind_behavior_services.session import Session
-from sprig.codegen.cli import generate as generate_sprig_protocols
 
 from aind_physiology_fip import rig
 from aind_physiology_fip.extra_types import FipCircle, RoiSettings
@@ -17,6 +16,8 @@ NAMESPACE_PREFIX = "AindPhysiologyFip"
 
 
 def main():
+    from sprig.codegen.cli import generate as generate_sprig_protocols
+
     models = [
         rig.AindPhysioFipRig,
         FipCircle,

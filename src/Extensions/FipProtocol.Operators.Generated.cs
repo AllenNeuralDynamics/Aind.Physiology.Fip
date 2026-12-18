@@ -21,7 +21,7 @@ namespace AindPhysiologyFip.Protocol
         public static readonly EndpointDefaults Endpoints = new EndpointDefaults(5610, 5611, 5612);
 
         /// <summary>The normalized manifest, as describe returns it.</summary>
-        public const string ManifestJson = @"{""sprig"": 1, ""protocol"": ""Fip"", ""version"": ""0.1.0"", ""description"": ""Start and stop the FIP acquisition, the same as the Start and Stop buttons of the workflow."", ""endpoints"": {""zmq"": {""rpc"": 5610, ""events"": 5611}, ""http"": {""port"": 5612}}, ""operations"": {""Start"": {""request"": ""StartRequest"", ""reply"": ""StartReply"", ""errors"": [""AlreadyRunning"", ""StartTimedOut""], ""description"": ""Start the acquisition; replies once the experiment is running""}, ""Stop"": {""request"": ""StopRequest"", ""reply"": ""StopReply"", ""errors"": [""NotRunning""], ""description"": ""Stop the acquisition""}}, ""channels"": {""Heartbeat"": {""payload"": ""Heartbeat"", ""direction"": ""server_to_client"", ""retain_last"": true, ""description"": ""Health code and message, re-sent every heartbeat period""}, ""Lifecycle"": {""payload"": ""Lifecycle"", ""direction"": ""server_to_client"", ""retain_last"": true, ""description"": ""Server started or stopping; clients add 'lost' when heartbeats stop""}}, ""types"": {""Empty"": {""type"": ""object"", ""description"": ""No parameters or no result."", ""properties"": {}}, ""HeartbeatCode"": {""type"": ""integer"", ""enum"": [0, 1, 2, 3], ""x-enumNames"": [""Ok"", ""Warning"", ""Error"", ""Critical""]}, ""Heartbeat"": {""type"": ""object"", ""properties"": {""Code"": {""$ref"": ""#/$defs/HeartbeatCode"", ""default"": 0}, ""Message"": {""type"": ""string"", ""default"": """"}}}, ""LifecycleState"": {""type"": ""string"", ""enum"": [""started"", ""stopping"", ""lost""]}, ""Lifecycle"": {""type"": ""object"", ""properties"": {""State"": {""$ref"": ""#/$defs/LifecycleState""}, ""Instance"": {""type"": ""string"", ""description"": ""Unique per server run; a new value means the server restarted""}, ""HeartbeatPeriodS"": {""type"": ""number"", ""description"": ""How often the server sends a heartbeat; 0 for never""}}, ""required"": [""State"", ""Instance"", ""HeartbeatPeriodS""]}, ""StartRequest"": {""type"": ""object"", ""properties"": {}}, ""StartReply"": {""type"": ""object"", ""properties"": {}}, ""StopRequest"": {""type"": ""object"", ""properties"": {}}, ""StopReply"": {""type"": ""object"", ""properties"": {}}, ""AlreadyRunning"": {""type"": ""object"", ""properties"": {}}, ""StartTimedOut"": {""type"": ""object"", ""properties"": {""WaitedS"": {""type"": ""number"", ""description"": ""Seconds waited for the experiment to start""}}, ""required"": [""WaitedS""]}, ""NotRunning"": {""type"": ""object"", ""properties"": {}}}, ""bound"": {}}";
+        public const string ManifestJson = @"{""sprig"": 1, ""protocol"": ""Fip"", ""version"": ""0.1.0"", ""description"": ""Start and stop the FIP acquisition, the same as the Start and Stop buttons of the workflow."", ""endpoints"": {""zmq"": {""rpc"": 5610, ""events"": 5611}, ""http"": {""port"": 5612}}, ""operations"": {""Start"": {""request"": ""StartRequest"", ""reply"": ""StartReply"", ""errors"": [""AlreadyRunning"", ""NotReady"", ""StartTimedOut""], ""description"": ""Start the acquisition; replies once the experiment is running""}, ""Stop"": {""request"": ""StopRequest"", ""reply"": ""StopReply"", ""errors"": [""NotRunning""], ""description"": ""Stop the acquisition""}}, ""channels"": {""Heartbeat"": {""payload"": ""Heartbeat"", ""direction"": ""server_to_client"", ""retain_last"": true, ""description"": ""Health code and message, re-sent every heartbeat period""}, ""Lifecycle"": {""payload"": ""Lifecycle"", ""direction"": ""server_to_client"", ""retain_last"": true, ""description"": ""Server started or stopping; clients add 'lost' when heartbeats stop""}}, ""types"": {""Empty"": {""type"": ""object"", ""description"": ""No parameters or no result."", ""properties"": {}}, ""HeartbeatCode"": {""type"": ""integer"", ""enum"": [0, 1, 2, 3], ""x-enumNames"": [""Ok"", ""Warning"", ""Error"", ""Critical""]}, ""Heartbeat"": {""type"": ""object"", ""properties"": {""Code"": {""$ref"": ""#/$defs/HeartbeatCode"", ""default"": 0}, ""Message"": {""type"": ""string"", ""default"": """"}}}, ""LifecycleState"": {""type"": ""string"", ""enum"": [""started"", ""stopping"", ""lost""]}, ""Lifecycle"": {""type"": ""object"", ""properties"": {""State"": {""$ref"": ""#/$defs/LifecycleState""}, ""Instance"": {""type"": ""string"", ""description"": ""Unique per server run; a new value means the server restarted""}, ""HeartbeatPeriodS"": {""type"": ""number"", ""description"": ""How often the server sends a heartbeat; 0 for never""}}, ""required"": [""State"", ""Instance"", ""HeartbeatPeriodS""]}, ""StartRequest"": {""type"": ""object"", ""properties"": {}}, ""StartReply"": {""type"": ""object"", ""properties"": {}}, ""StopRequest"": {""type"": ""object"", ""properties"": {}}, ""StopReply"": {""type"": ""object"", ""properties"": {}}, ""AlreadyRunning"": {""type"": ""object"", ""properties"": {}}, ""NotReady"": {""type"": ""object"", ""description"": ""The cameras are not ready yet; nothing was pressed"", ""properties"": {}}, ""StartTimedOut"": {""type"": ""object"", ""properties"": {""WaitedS"": {""type"": ""number"", ""description"": ""Seconds waited for the experiment to start""}}, ""required"": [""WaitedS""]}, ""NotRunning"": {""type"": ""object"", ""properties"": {}}}, ""bound"": {}}";
 
         /// <summary>The spec this code was generated from; recordings carry a copy.</summary>
         public const string SpecYaml = @"sprig: 1
@@ -37,7 +37,7 @@ operations:
   Start:
     request: StartRequest
     reply: StartReply
-    errors: [AlreadyRunning, StartTimedOut]
+    errors: [AlreadyRunning, NotReady, StartTimedOut]
     description: Start the acquisition; replies once the experiment is running
   Stop:
     request: StopRequest
@@ -56,6 +56,9 @@ types:
 
   AlreadyRunning: {}
 
+  NotReady:
+    description: The cameras are not ready yet; nothing was pressed
+
   StartTimedOut:
     properties:
       WaitedS: {type: number, description: Seconds waited for the experiment to start}
@@ -68,7 +71,7 @@ types:
             typeof(FipProtocolServer), typeof(FipProtocolClient),
             new[]
             {
-                new OperationInfo("Start", "Start", typeof(StartCall), typeof(StartRequest), typeof(StartReply), typeof(AlreadyRunning), typeof(StartTimedOut)),
+                new OperationInfo("Start", "Start", typeof(StartCall), typeof(StartRequest), typeof(StartReply), typeof(AlreadyRunning), typeof(NotReady), typeof(StartTimedOut)),
                 new OperationInfo("Stop", "Stop", typeof(StopCall), typeof(StopRequest), typeof(StopReply), typeof(NotRunning)),
             },
             new[]
@@ -100,7 +103,7 @@ types:
     }
 
     /// <summary>A 'Start' request. Answer it with Reply.</summary>
-    [RpcOperation("Start", typeof(AlreadyRunning), typeof(StartTimedOut))]
+    [RpcOperation("Start", typeof(AlreadyRunning), typeof(NotReady), typeof(StartTimedOut))]
     public sealed class StartCall : RpcCall<StartRequest, StartReply>
     {
         public StartCall(RawMessage message) : base(message) { }

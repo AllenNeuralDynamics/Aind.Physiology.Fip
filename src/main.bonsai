@@ -252,6 +252,7 @@
       </Expression>
       <Expression xsi:type="IncludeWorkflow" Path="Extensions\QualityAssurance.bonsai" />
       <Expression xsi:type="IncludeWorkflow" Path="Extensions\Logging.bonsai" />
+      <!-- Loggers' gate: Extensions\Protocol.bonsai copies it for the protocol recording; change both together. -->
       <Expression xsi:type="SubscribeSubject">
         <Name>EndExperiment</Name>
       </Expression>

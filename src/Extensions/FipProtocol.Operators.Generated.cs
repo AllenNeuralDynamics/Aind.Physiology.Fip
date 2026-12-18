@@ -96,7 +96,7 @@ types:
         Lifecycle,
     }
 
-    /// <summary>The Fip operations and channels Parse can select, plus empty for every message.</summary>
+    /// <summary>The Fip operations and channels Subscribe can select, plus empty for every message.</summary>
     public class FipProtocolMessageNames : MessageNameConverter
     {
         protected override ProtocolInfo Protocol { get { return FipProtocolInfo.Instance; } }
@@ -116,7 +116,7 @@ types:
         public StopCall(RawMessage message) : base(message) { }
     }
 
-    /// <summary>A running Fip server. Feed it to Parse, Reply, Request or Publish.</summary>
+    /// <summary>A running Fip server. Feed it to Subscribe, Reply, Request or Publish.</summary>
     public sealed class FipProtocolServer : RpcServer
     {
         public FipProtocolServer(string name, IEnumerable<IServerTransport> transports, TimeSpan timeout, TimeSpan heartbeatPeriod)
@@ -125,6 +125,7 @@ types:
 
     [Description("Serves Fip 0.1.0 on the given addresses. Emits the server once; keep it in a ResourceSubject.")]
     [WorkflowElementCategory(ElementCategory.Source)]
+    [WorkflowElementIcon(typeof(global::Bonsai.Sprig.Reply), "Bonsai.Sprig")]
     public class CreateFipProtocolServer : Source<FipProtocolServer>
     {
         public CreateFipProtocolServer()
@@ -171,7 +172,7 @@ types:
         }
     }
 
-    /// <summary>A running Fip client. Feed it to Parse, Reply, Request or Publish.</summary>
+    /// <summary>A running Fip client. Feed it to Subscribe, Reply, Request or Publish.</summary>
     public sealed class FipProtocolClient : RpcClient
     {
         public FipProtocolClient(string name, IClientTransport transport, TimeSpan timeout)
@@ -180,6 +181,7 @@ types:
 
     [Description("Connects to a Fip server at the given address. Emits the client once; keep it in a ResourceSubject.")]
     [WorkflowElementCategory(ElementCategory.Source)]
+    [WorkflowElementIcon(typeof(global::Bonsai.Sprig.Reply), "Bonsai.Sprig")]
     public class CreateFipProtocolClient : Source<FipProtocolClient>
     {
         public CreateFipProtocolClient()
@@ -213,10 +215,34 @@ types:
         }
     }
 
-    [Description("Subscribes to a Fip server or client: every message, one operation's requests, or one channel.")]
-    public class Parse : ParseBuilder
+    // The generated payload classes (Types file) take the Sprig icon too.
+    [WorkflowElementIcon(typeof(global::Bonsai.Sprig.Reply), "Bonsai.Sprig")]
+    partial class StartRequest { }
+    [WorkflowElementIcon(typeof(global::Bonsai.Sprig.Reply), "Bonsai.Sprig")]
+    partial class StartReply { }
+    [WorkflowElementIcon(typeof(global::Bonsai.Sprig.Reply), "Bonsai.Sprig")]
+    partial class StopRequest { }
+    [WorkflowElementIcon(typeof(global::Bonsai.Sprig.Reply), "Bonsai.Sprig")]
+    partial class StopReply { }
+    [WorkflowElementIcon(typeof(global::Bonsai.Sprig.Reply), "Bonsai.Sprig")]
+    partial class AlreadyRunning { }
+    [WorkflowElementIcon(typeof(global::Bonsai.Sprig.Reply), "Bonsai.Sprig")]
+    partial class NotReady { }
+    [WorkflowElementIcon(typeof(global::Bonsai.Sprig.Reply), "Bonsai.Sprig")]
+    partial class StartTimedOut { }
+    [WorkflowElementIcon(typeof(global::Bonsai.Sprig.Reply), "Bonsai.Sprig")]
+    partial class NotRunning { }
+    // So do sgen's JSON nodes.
+    [WorkflowElementIcon(typeof(global::Bonsai.Sprig.Reply), "Bonsai.Sprig")]
+    partial class SerializeToJson { }
+
+    [WorkflowElementIcon(typeof(global::Bonsai.Sprig.Reply), "Bonsai.Sprig")]
+    partial class DeserializeFromJson { }
+
+    [Description("Subscribes to a Fip server or client: every message, the requests of one operation, or the events of one channel.")]
+    public class Subscribe : SubscribeBuilder
     {
-        [Description("An operation (server: claims it and emits its requests) or a channel. Empty: every message.")]
+        [Description("What to subscribe to: an operation (on a server, claims it and emits its requests) or a channel. Empty: every message.")]
         [TypeConverter(typeof(FipProtocolMessageNames))]
         public string Type { get; set; }
 

@@ -60,20 +60,6 @@
           "$ref": "#/$defs/HarpCuttlefishfip",
           "description": "CuttlefishFip board for controlling the trigger of cameras and light-sources",
           "title": "CuttlefishFip"
-        },
-        "networking": {
-          "$ref": "#/$defs/Networking",
-          "default": {
-            "zmq_publisher": {
-              "connection_string": "@tcp://localhost:5556",
-              "topic": "fip"
-            },
-            "zmq_subscriber": {
-              "connection_string": "@tcp://localhost:5557",
-              "topic": "fip"
-            }
-          },
-          "description": "Networking settings"
         }
       },
       "required": [
@@ -506,27 +492,6 @@
       "title": "Measurement",
       "type": "object"
     },
-    "Networking": {
-      "description": "Network configuration settings for ZeroMQ communication.",
-      "properties": {
-        "zmq_publisher": {
-          "$ref": "#/$defs/ZmqConnection",
-          "default": {
-            "connection_string": "@tcp://localhost:5556",
-            "topic": "fip"
-          }
-        },
-        "zmq_subscriber": {
-          "$ref": "#/$defs/ZmqConnection",
-          "default": {
-            "connection_string": "@tcp://localhost:5557",
-            "topic": "fip"
-          }
-        }
-      },
-      "title": "Networking",
-      "type": "object"
-    },
     "Point2f": {
       "description": "Represents a 2D point with float coordinates.",
       "properties": {
@@ -715,24 +680,6 @@
         "subject"
       ],
       "title": "Session",
-      "type": "object"
-    },
-    "ZmqConnection": {
-      "description": "ZeroMQ connection settings.",
-      "properties": {
-        "connection_string": {
-          "default": "@tcp://localhost:5556",
-          "description": "The connection string for the ZMQ socket.",
-          "title": "Connection String",
-          "type": "string"
-        },
-        "topic": {
-          "default": "",
-          "title": "Topic",
-          "type": "string"
-        }
-      },
-      "title": "ZmqConnection",
       "type": "object"
     }
   }

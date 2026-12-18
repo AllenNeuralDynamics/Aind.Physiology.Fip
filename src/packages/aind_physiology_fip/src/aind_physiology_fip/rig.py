@@ -9,15 +9,6 @@ from pydantic import BaseModel, Field
 from . import __semver__
 
 
-class ZmqConnection(BaseModel):
-    """ZeroMQ connection settings."""
-
-    connection_string: str = Field(
-        default="@tcp://localhost:5556", description="The connection string for the ZMQ socket."
-    )
-    topic: str = Field(default="")
-
-
 class FipCamera(rig.Device):
     """Camera device configuration for FIP photometry system."""
 
@@ -25,17 +16,6 @@ class FipCamera(rig.Device):
     serial_number: str = Field(description="Camera serial number")
     gain: float = Field(default=0, ge=0, description="Gain")
     offset: Point2f = Field(default=Point2f(x=0, y=0), description="Offset (px)", validate_default=True)
-
-
-class Networking(BaseModel):
-    """Network configuration settings for ZeroMQ communication."""
-
-    zmq_publisher: ZmqConnection = Field(
-        default=ZmqConnection(connection_string="@tcp://localhost:5556", topic="fip"), validate_default=True
-    )
-    zmq_subscriber: ZmqConnection = Field(
-        default=ZmqConnection(connection_string="@tcp://localhost:5557", topic="fip"), validate_default=True
-    )
 
 
 LightSourcePower = Annotated[float, Field(ge=0, description="Power (uW)")]
@@ -109,4 +89,3 @@ class AindPhysioFipRig(rig.Rig):
         title="CuttlefishFip",
         description="CuttlefishFip board for controlling the trigger of cameras and light-sources",
     )
-    networking: Networking = Field(Networking(), title="Networking", description="Networking settings")

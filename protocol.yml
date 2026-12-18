@@ -1,0 +1,38 @@
+sprig: 1
+protocol: Fip
+version: 0.1.0
+description: Start and stop the FIP acquisition, the same as the Start and Stop buttons of the workflow.
+
+endpoints:
+  zmq: {rpc: 5610, events: 5611}
+  http: {port: 5612}
+
+operations:
+  Start:
+    request: StartRequest
+    reply: StartReply
+    errors: [AlreadyRunning, StartTimedOut]
+    description: Start the acquisition; replies once the experiment is running
+  Stop:
+    request: StopRequest
+    reply: StopReply
+    errors: [NotRunning]
+    description: Stop the acquisition
+
+types:
+  StartRequest: {}
+
+  StartReply: {}
+
+  StopRequest: {}
+
+  StopReply: {}
+
+  AlreadyRunning: {}
+
+  StartTimedOut:
+    properties:
+      WaitedS: {type: number, description: Seconds waited for the experiment to start}
+    required: [WaitedS]
+
+  NotRunning: {}

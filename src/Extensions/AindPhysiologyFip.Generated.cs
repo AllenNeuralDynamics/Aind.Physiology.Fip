@@ -41,8 +41,6 @@ namespace AindPhysiologyFip
     
         private HarpCuttlefishfip _cuttlefishFip;
     
-        private Networking _networking;
-    
         public AindPhysioFipRig()
         {
             _aindBehaviorServicesPkgVersion = "0.13.9";
@@ -53,7 +51,6 @@ namespace AindPhysiologyFip
             _lightSourceBlue = new LightSource();
             _lightSourceLime = new LightSource();
             _cuttlefishFip = new HarpCuttlefishfip();
-            _networking = new Networking();
         }
     
         protected AindPhysioFipRig(AindPhysioFipRig other)
@@ -69,7 +66,6 @@ namespace AindPhysiologyFip
             _lightSourceBlue = other._lightSourceBlue;
             _lightSourceLime = other._lightSourceLime;
             _cuttlefishFip = other._cuttlefishFip;
-            _networking = other._networking;
         }
     
         [Newtonsoft.Json.JsonPropertyAttribute("aind_behavior_services_pkg_version")]
@@ -257,24 +253,6 @@ namespace AindPhysiologyFip
             }
         }
     
-        /// <summary>
-        /// Networking settings
-        /// </summary>
-        [System.Xml.Serialization.XmlIgnoreAttribute()]
-        [Newtonsoft.Json.JsonPropertyAttribute("networking")]
-        [System.ComponentModel.DescriptionAttribute("Networking settings")]
-        public Networking Networking
-        {
-            get
-            {
-                return _networking;
-            }
-            set
-            {
-                _networking = value;
-            }
-        }
-    
         public System.IObservable<AindPhysioFipRig> Generate()
         {
             return System.Reactive.Linq.Observable.Defer(() => System.Reactive.Linq.Observable.Return(new AindPhysioFipRig(this)));
@@ -297,8 +275,7 @@ namespace AindPhysiologyFip
             stringBuilder.Append("LightSourceUv = " + _lightSourceUv + ", ");
             stringBuilder.Append("LightSourceBlue = " + _lightSourceBlue + ", ");
             stringBuilder.Append("LightSourceLime = " + _lightSourceLime + ", ");
-            stringBuilder.Append("CuttlefishFip = " + _cuttlefishFip + ", ");
-            stringBuilder.Append("Networking = " + _networking);
+            stringBuilder.Append("CuttlefishFip = " + _cuttlefishFip);
             return true;
         }
     
@@ -1800,92 +1777,6 @@ namespace AindPhysiologyFip
 
 
     /// <summary>
-    /// Network configuration settings for ZeroMQ communication.
-    /// </summary>
-    [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0)")]
-    [System.ComponentModel.DescriptionAttribute("Network configuration settings for ZeroMQ communication.")]
-    [Bonsai.WorkflowElementCategoryAttribute(Bonsai.ElementCategory.Source)]
-    [Bonsai.CombinatorAttribute(MethodName="Generate")]
-    public partial class Networking
-    {
-    
-        private ZmqConnection _zmqPublisher;
-    
-        private ZmqConnection _zmqSubscriber;
-    
-        public Networking()
-        {
-            _zmqPublisher = new ZmqConnection();
-            _zmqSubscriber = new ZmqConnection();
-        }
-    
-        protected Networking(Networking other)
-        {
-            _zmqPublisher = other._zmqPublisher;
-            _zmqSubscriber = other._zmqSubscriber;
-        }
-    
-        [System.Xml.Serialization.XmlIgnoreAttribute()]
-        [Newtonsoft.Json.JsonPropertyAttribute("zmq_publisher")]
-        public ZmqConnection ZmqPublisher
-        {
-            get
-            {
-                return _zmqPublisher;
-            }
-            set
-            {
-                _zmqPublisher = value;
-            }
-        }
-    
-        [System.Xml.Serialization.XmlIgnoreAttribute()]
-        [Newtonsoft.Json.JsonPropertyAttribute("zmq_subscriber")]
-        public ZmqConnection ZmqSubscriber
-        {
-            get
-            {
-                return _zmqSubscriber;
-            }
-            set
-            {
-                _zmqSubscriber = value;
-            }
-        }
-    
-        public System.IObservable<Networking> Generate()
-        {
-            return System.Reactive.Linq.Observable.Defer(() => System.Reactive.Linq.Observable.Return(new Networking(this)));
-        }
-    
-        public System.IObservable<Networking> Generate<TSource>(System.IObservable<TSource> source)
-        {
-            return System.Reactive.Linq.Observable.Select(source, _ => new Networking(this));
-        }
-    
-        protected virtual bool PrintMembers(System.Text.StringBuilder stringBuilder)
-        {
-            stringBuilder.Append("ZmqPublisher = " + _zmqPublisher + ", ");
-            stringBuilder.Append("ZmqSubscriber = " + _zmqSubscriber);
-            return true;
-        }
-    
-        public override string ToString()
-        {
-            System.Text.StringBuilder stringBuilder = new System.Text.StringBuilder();
-            stringBuilder.Append(GetType().Name);
-            stringBuilder.Append(" { ");
-            if (PrintMembers(stringBuilder))
-            {
-                stringBuilder.Append(" ");
-            }
-            stringBuilder.Append("}");
-            return stringBuilder.ToString();
-        }
-    }
-
-
-    /// <summary>
     /// Represents a 2D point with float coordinates.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0)")]
@@ -2443,94 +2334,6 @@ namespace AindPhysiologyFip
 
 
     /// <summary>
-    /// ZeroMQ connection settings.
-    /// </summary>
-    [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0)")]
-    [System.ComponentModel.DescriptionAttribute("ZeroMQ connection settings.")]
-    [Bonsai.WorkflowElementCategoryAttribute(Bonsai.ElementCategory.Source)]
-    [Bonsai.CombinatorAttribute(MethodName="Generate")]
-    public partial class ZmqConnection
-    {
-    
-        private string _connectionString;
-    
-        private string _topic;
-    
-        public ZmqConnection()
-        {
-            _connectionString = "@tcp://localhost:5556";
-            _topic = "";
-        }
-    
-        protected ZmqConnection(ZmqConnection other)
-        {
-            _connectionString = other._connectionString;
-            _topic = other._topic;
-        }
-    
-        /// <summary>
-        /// The connection string for the ZMQ socket.
-        /// </summary>
-        [Newtonsoft.Json.JsonPropertyAttribute("connection_string")]
-        [System.ComponentModel.DescriptionAttribute("The connection string for the ZMQ socket.")]
-        public string ConnectionString
-        {
-            get
-            {
-                return _connectionString;
-            }
-            set
-            {
-                _connectionString = value;
-            }
-        }
-    
-        [Newtonsoft.Json.JsonPropertyAttribute("topic")]
-        public string Topic
-        {
-            get
-            {
-                return _topic;
-            }
-            set
-            {
-                _topic = value;
-            }
-        }
-    
-        public System.IObservable<ZmqConnection> Generate()
-        {
-            return System.Reactive.Linq.Observable.Defer(() => System.Reactive.Linq.Observable.Return(new ZmqConnection(this)));
-        }
-    
-        public System.IObservable<ZmqConnection> Generate<TSource>(System.IObservable<TSource> source)
-        {
-            return System.Reactive.Linq.Observable.Select(source, _ => new ZmqConnection(this));
-        }
-    
-        protected virtual bool PrintMembers(System.Text.StringBuilder stringBuilder)
-        {
-            stringBuilder.Append("ConnectionString = " + _connectionString + ", ");
-            stringBuilder.Append("Topic = " + _topic);
-            return true;
-        }
-    
-        public override string ToString()
-        {
-            System.Text.StringBuilder stringBuilder = new System.Text.StringBuilder();
-            stringBuilder.Append(GetType().Name);
-            stringBuilder.Append(" { ");
-            if (PrintMembers(stringBuilder))
-            {
-                stringBuilder.Append(" ");
-            }
-            stringBuilder.Append("}");
-            return stringBuilder.ToString();
-        }
-    }
-
-
-    /// <summary>
     /// Serializes a sequence of data model objects into JSON strings.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0)")]
@@ -2613,11 +2416,6 @@ namespace AindPhysiologyFip
             return Process<Measurement>(source);
         }
 
-        public System.IObservable<string> Process(System.IObservable<Networking> source)
-        {
-            return Process<Networking>(source);
-        }
-
         public System.IObservable<string> Process(System.IObservable<Point2f> source)
         {
             return Process<Point2f>(source);
@@ -2631,11 +2429,6 @@ namespace AindPhysiologyFip
         public System.IObservable<string> Process(System.IObservable<Session> source)
         {
             return Process<Session>(source);
-        }
-
-        public System.IObservable<string> Process(System.IObservable<ZmqConnection> source)
-        {
-            return Process<ZmqConnection>(source);
         }
     }
 
@@ -2660,11 +2453,9 @@ namespace AindPhysiologyFip
     [System.Xml.Serialization.XmlIncludeAttribute(typeof(Bonsai.Expressions.TypeMapping<LightSourceCalibration>))]
     [System.Xml.Serialization.XmlIncludeAttribute(typeof(Bonsai.Expressions.TypeMapping<LightSourcesPower>))]
     [System.Xml.Serialization.XmlIncludeAttribute(typeof(Bonsai.Expressions.TypeMapping<Measurement>))]
-    [System.Xml.Serialization.XmlIncludeAttribute(typeof(Bonsai.Expressions.TypeMapping<Networking>))]
     [System.Xml.Serialization.XmlIncludeAttribute(typeof(Bonsai.Expressions.TypeMapping<Point2f>))]
     [System.Xml.Serialization.XmlIncludeAttribute(typeof(Bonsai.Expressions.TypeMapping<RoiSettings>))]
     [System.Xml.Serialization.XmlIncludeAttribute(typeof(Bonsai.Expressions.TypeMapping<Session>))]
-    [System.Xml.Serialization.XmlIncludeAttribute(typeof(Bonsai.Expressions.TypeMapping<ZmqConnection>))]
     public partial class DeserializeFromJson : Bonsai.Expressions.SingleArgumentExpressionBuilder
     {
     

@@ -12,7 +12,6 @@ from aind_physiology_fip.rig import (
     FipTask,
     LightSource,
     LightSourceCalibration,
-    Networking,
     Ports,
 )
 from aind_physiology_fip.task_logic import Measurement
@@ -83,7 +82,6 @@ def mock_rig() -> AindPhysioFipRig:
                 light_source_port=Ports.IO3,
             ),
         ),
-        networking=Networking(),
         cuttlefish_fip=HarpCuttlefishfip(
             port_name="COM1",
         ),

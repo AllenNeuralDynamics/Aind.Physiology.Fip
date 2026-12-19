@@ -11,10 +11,13 @@ from aind_physiology_fip.task_logic import AindPhysioFipTaskLogic
 
 SCHEMA_ROOT = Path("./schema/")
 EXTENSIONS_ROOT = Path("./src/Extensions/")
+SPRIG_CONFIG = Path("./sprig.toml")
 NAMESPACE_PREFIX = "AindPhysiologyFip"
 
 
 def main():
+    from sprig import generate as generate_sprig_protocols
+
     models = [
         rig.AindPhysioFipRig,
         FipCircle,
@@ -33,6 +36,9 @@ def main():
         cs_output_dir=EXTENSIONS_ROOT,
         cs_serializer=[BonsaiSgenSerializers.JSON],
     )
+
+    if generate_sprig_protocols(SPRIG_CONFIG, check=False) != 0:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

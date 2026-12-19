@@ -10,7 +10,7 @@ aind-physiology-fip = { workspace = true }
 aind-physiology-fip-data-mappers = { workspace = true }
 
 [dependency-groups]
-dev = ["pytest", "ruff", "codespell", "aind-physiology-fip[data]", "aind-physiology-fip-data-mappers"]
+dev = ["pytest", "ruff", "codespell", "aind-physiology-fip[data,protocol]", "aind-physiology-fip-data-mappers"]
 docs = ["mkdocs", "mkdocs-material", "mkdocstrings[python]", "griffe-pydantic", "mkdocs-autorefs>=1.4.4", "griffe-typingdoc>=0.3.1", "pymdown-extensions", "aind-physiology-fip[data]"]
 
 [tool.uv]

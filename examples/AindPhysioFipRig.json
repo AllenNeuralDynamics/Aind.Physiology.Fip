@@ -87,15 +87,5 @@
     "who_am_i": 1407,
     "serial_number": null,
     "port_name": "COM1"
-  },
-  "networking": {
-    "zmq_publisher": {
-      "connection_string": "@tcp://localhost:5556",
-      "topic": "fip"
-    },
-    "zmq_subscriber": {
-      "connection_string": "@tcp://localhost:5557",
-      "topic": "fip"
-    }
   }
 }

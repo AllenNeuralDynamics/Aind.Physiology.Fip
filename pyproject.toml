@@ -20,7 +20,6 @@ required-version = ">=0.8.4"
 [tool.ruff]
 line-length = 120
 target-version = "py311"
-extend-exclude = ["src/packages/aind_physiology_fip/src/aind_physiology_fip/protocol.py"]
 
 [tool.ruff.lint]
 extend-select = ["Q", "RUF100", "C90", "I"]

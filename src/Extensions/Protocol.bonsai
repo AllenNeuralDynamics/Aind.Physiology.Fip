@@ -74,6 +74,7 @@
                   <Edge From="1" To="2" Label="Source1" />
                 </Edges>
               </Workflow>
+        <p2:Sequential>true</p2:Sequential>
             </Expression>
             <Expression xsi:type="Combinator">
               <Combinator xsi:type="p1:AlreadyRunning" />
@@ -384,6 +385,7 @@
                   <Edge From="1" To="2" Label="Source1" />
                 </Edges>
               </Workflow>
+        <p2:Sequential>true</p2:Sequential>
             </Expression>
             <Expression xsi:type="Combinator">
               <Combinator xsi:type="p1:NotRunning" />

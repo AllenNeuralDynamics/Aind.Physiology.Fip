@@ -88,8 +88,7 @@ class FipChannelSignalTestSuite(Suite):
     # ROI_N is the column name; Keep Fiber_ for backward compatibility.
     _reg_exp_ = r"(?:ROI|Fiber)_\d+"
 
-    # A frame counts as saturated at or above 99% of the uint16 max (65535).
-    # ROI values are means over pixels, so a single unsaturated pixel pulls a saturated ROI just below 65535.
+    # ROI mean at or above 99% of the uint16 max (65535), i.e. (nearly) every pixel in the ROI is saturated.
     SATURATION_THRESHOLD: t.ClassVar[float] = 0.99 * np.iinfo(np.uint16).max
 
     def __init__(
@@ -155,22 +154,20 @@ class FipChannelSignalTestSuite(Suite):
 
     def test_saturation(self):
         """
-        Check that no ROI is saturated for most of the recording."""
+        Check that no ROI is fully saturated for a large part of the recording.
+
+        Fails when an ROI is saturated in at least saturation_fraction_limit of frames. Only fully saturated
+        ROIs are detected; see SATURATION_THRESHOLD."""
         data_cols = [col for col in self.data.columns if re.match(self._reg_exp_, col)]
         for ch in data_cols:
             fraction = float(np.mean(self.data[ch] >= self.SATURATION_THRESHOLD))
+            message = (
+                f"{fraction:.2%} of frames in channel {ch} are saturated (limit {self.saturation_fraction_limit:.0%})."
+            )
             if fraction >= self.saturation_fraction_limit:
-                yield self.fail_test(
-                    fraction,
-                    f"{fraction:.2%} of frames in channel {ch} are saturated "
-                    f"(limit {self.saturation_fraction_limit:.0%}).",
-                )
+                yield self.fail_test(fraction, message)
             else:
-                yield self.pass_test(
-                    fraction,
-                    f"{fraction:.2%} of frames in channel {ch} are saturated "
-                    f"(limit {self.saturation_fraction_limit:.0%}).",
-                )
+                yield self.pass_test(fraction, message)
 
 
 class FipAcquisitionTestSuite(Suite):

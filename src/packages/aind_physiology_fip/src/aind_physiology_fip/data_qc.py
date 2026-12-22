@@ -88,8 +88,9 @@ class FipChannelSignalTestSuite(Suite):
     # ROI_N is the column name; Keep Fiber_ for backward compatibility.
     _reg_exp_ = r"(?:ROI|Fiber)_\d+"
 
-    # ROI mean at or above 99% of the uint16 max (65535), i.e. (nearly) every pixel in the ROI is saturated.
-    SATURATION_THRESHOLD: t.ClassVar[float] = 0.99 * np.iinfo(np.uint16).max
+    # An ROI sample is clipped when it is at or beyond either end of the uint16 range (0-65535).
+    SATURATION_THRESHOLD: t.ClassVar[int] = 65534
+    CLIPPING_FLOOR: t.ClassVar[int] = 1
 
     def __init__(
         self,
@@ -98,16 +99,12 @@ class FipChannelSignalTestSuite(Suite):
         channel_name: t.Literal["green", "iso", "red"] | None = None,
         sudden_change_limit: int = 2000,
         cmos_floor_limit: int = 265,
-        saturation_fraction_limit: float = 0.75,
     ) -> None:
-        if not 0 < saturation_fraction_limit <= 1:
-            raise ValueError(f"saturation_fraction_limit must be in (0, 1], got {saturation_fraction_limit}")
         self.channel_name = channel_name or color_channel.name
         self.background_ch = color_channel.data["Background"]
         self.data = color_channel.data
         self.sudden_change_limit = sudden_change_limit
         self.cmos_floor_limit = cmos_floor_limit
-        self.saturation_fraction_limit = saturation_fraction_limit
 
     def test_sensor_floor(self):
         """
@@ -154,20 +151,23 @@ class FipChannelSignalTestSuite(Suite):
 
     def test_saturation(self):
         """
-        Check that no ROI is fully saturated for a large part of the recording.
+        Check that every ROI stays within the dynamic range of the sensor.
 
-        Fails when an ROI is saturated in at least saturation_fraction_limit of frames. Only fully saturated
-        ROIs are detected; see SATURATION_THRESHOLD."""
+        Reports the mean of the signal and the fraction of samples clipped at either end of the range,
+        and fails if any sample is clipped, since clipped samples are lost information."""
         data_cols = [col for col in self.data.columns if re.match(self._reg_exp_, col)]
         for ch in data_cols:
-            fraction = float(np.mean(self.data[ch] >= self.SATURATION_THRESHOLD))
+            signal = self.data[ch]
+            clipped_fraction = float(np.mean((signal >= self.SATURATION_THRESHOLD) | (signal <= self.CLIPPING_FLOOR)))
+            result = {"mean": float(signal.mean()), "clipped_fraction": clipped_fraction}
             message = (
-                f"{fraction:.2%} of frames in channel {ch} are saturated (limit {self.saturation_fraction_limit:.0%})."
+                f"{clipped_fraction:.2%} of samples in channel {ch} are clipped "
+                f"(outside {self.CLIPPING_FLOOR}-{self.SATURATION_THRESHOLD}); mean signal {result['mean']:.1f}."
             )
-            if fraction >= self.saturation_fraction_limit:
-                yield self.fail_test(fraction, message)
+            if clipped_fraction > 0:
+                yield self.fail_test(result, message)
             else:
-                yield self.pass_test(fraction, message)
+                yield self.pass_test(result, message)
 
 
 class FipAcquisitionTestSuite(Suite):

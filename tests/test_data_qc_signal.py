@@ -2,7 +2,7 @@ import pytest
 from aind_physiology_fip.data_qc import FipChannelSignalTestSuite
 from contraqctor.qc import ContextExportableObj, Status
 
-from tests.qc_fixtures import load_stream
+from tests.qc_fixtures import ROI_INTENSITY, load_stream
 
 
 def _suite(root, channel="green", **kwargs):
@@ -73,10 +73,13 @@ def _saturation_status_by_roi(root, **kwargs):
 
 
 def test_saturation_passes_on_nominal_data(session_factory):
-    """One result per ROI_N column, all passing with a saturated fraction of 0."""
+    """One result per ROI_N column, all passing with no clipped samples and the signal mean reported."""
     results = list(_suite(session_factory(n_fibers=3)).test_saturation())
     assert len(results) == 3
-    assert all(r.status == Status.PASSED and r.result == 0.0 for r in results)
+    for r in results:
+        assert r.status == Status.PASSED
+        assert r.result["clipped_fraction"] == 0.0
+        assert r.result["mean"] == pytest.approx(ROI_INTENSITY, abs=5)
 
 
 def test_saturation_fails_only_the_saturated_roi(session_factory):
@@ -90,28 +93,32 @@ def test_saturation_fails_only_the_saturated_roi(session_factory):
     }
 
 
-def test_saturation_counts_values_just_below_the_max(session_factory):
-    """ROI means a hair below 65535 (one unsaturated pixel) still count as saturated."""
-    root = session_factory(saturate=("ROI_0", 1.0, 65534.8))
-    assert _saturation_status_by_roi(root)["ROI_0"] == Status.FAILED
+def test_saturation_fails_on_any_clipped_sample(session_factory):
+    """A single clipped sample out of 100 fails and is reported as a 1% clipped fraction."""
+    result = next(iter(_suite(session_factory(saturate=("ROI_0", 0.01, 65535.0))).test_saturation()))
+    assert result.status == Status.FAILED
+    assert result.result["clipped_fraction"] == pytest.approx(0.01)
 
 
-@pytest.mark.parametrize(("fraction", "expected"), [(0.7, Status.PASSED), (0.8, Status.FAILED)])
-def test_saturation_respects_fraction_limit(session_factory, fraction, expected):
-    """The default limit of 0.75 splits partially saturated ROIs."""
-    root = session_factory(saturate=("ROI_1", fraction, 65535.0))
-    assert _saturation_status_by_roi(root)["ROI_1"] == expected
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (65534.0, Status.FAILED),
+        (65533.9, Status.PASSED),
+        (1.0, Status.FAILED),
+        (1.1, Status.PASSED),
+        (0.0, Status.FAILED),
+    ],
+)
+def test_saturation_clipping_bounds(session_factory, value, expected):
+    """Samples at or beyond 65534 (top) or 1 (bottom) count as clipped; values just inside do not."""
+    root = session_factory(saturate=("ROI_0", 0.5, value))
+    assert _saturation_status_by_roi(root)["ROI_0"] == expected
 
 
-def test_saturation_respects_custom_limit(session_factory):
-    """A partially saturated ROI fails under a lower custom limit."""
-    root = session_factory(saturate=("ROI_1", 0.5, 65535.0))
-    assert _saturation_status_by_roi(root)["ROI_1"] == Status.PASSED
-    assert _saturation_status_by_roi(root, saturation_fraction_limit=0.4)["ROI_1"] == Status.FAILED
-
-
-@pytest.mark.parametrize("limit", [0.0, -0.1, 1.5, float("nan")])
-def test_saturation_rejects_invalid_limit(session_factory, limit):
-    """Limits outside (0, 1] are rejected."""
-    with pytest.raises(ValueError):
-        _suite(session_factory(), saturation_fraction_limit=limit)
+def test_saturation_reports_mean_and_clipped_fraction(session_factory):
+    """The result holds the signal mean and the clipped fraction, and the message reports both."""
+    result = next(iter(_suite(session_factory(saturate=("ROI_0", 0.5, 65535.0))).test_saturation()))
+    assert result.result["clipped_fraction"] == pytest.approx(0.5)
+    assert result.result["mean"] == pytest.approx((65535.0 + ROI_INTENSITY) / 2, abs=5)
+    assert result.message.startswith("50.00% of samples in channel ROI_0 are clipped (outside 1-65534); mean signal ")

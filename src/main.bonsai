@@ -202,6 +202,9 @@
             <Expression xsi:type="rx:BehaviorSubject" TypeArguments="p1:RoiSettings">
               <rx:Name>CurrentRoiSettings</rx:Name>
             </Expression>
+            <Expression xsi:type="rx:PublishSubject" TypeArguments="p2:Unit">
+              <rx:Name>ArmFluorescenceLogging</rx:Name>
+            </Expression>
           </Nodes>
           <Edges>
             <Edge From="6" To="7" Label="Source1" />

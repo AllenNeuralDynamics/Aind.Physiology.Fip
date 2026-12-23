@@ -165,7 +165,7 @@ class AindInstrumentDataMapper:
     def _read_rig(epoch: Path) -> AindPhysioFipRig | None:
         """The rig input an epoch logged, or None if it has none that can be read."""
         try:
-            return dataset(root=epoch)["rig_input"].read()
+            return dataset(root=epoch).metadata.rig.read()
         except (FileNotFoundError, ValueError, KeyError) as e:
             # No rig_input, malformed JSON or a rig that fails validation.
             logger.debug("No readable rig_input in %s: %s", epoch, e)

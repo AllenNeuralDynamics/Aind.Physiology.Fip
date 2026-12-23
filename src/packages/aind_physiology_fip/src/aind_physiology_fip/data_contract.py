@@ -7,12 +7,13 @@ from pathlib import Path
 
 import numpy as np
 from aind_behavior_services.session import Session
-from contraqctor.contract import Collection, Dataset, Reader, csv, optional
+from contraqctor.contract import Collection, Dataset, Metadata, Paths, Reader, csv, optional
 from contraqctor.contract.json import PydanticModel, SoftwareEvents
 
 from aind_physiology_fip import __semver__
 from aind_physiology_fip.extra_types import RoiSettings
 from aind_physiology_fip.rig import AindPhysioFipRig
+from aind_physiology_fip.task_logic import AindPhysioFipTaskLogic
 
 logger = logging.getLogger(__name__)
 
@@ -196,11 +197,13 @@ class FipDataset(Dataset):
         model=RoiSettings,
         description="Regions of interest used to integrate fluorescence in the raw frames.",
     )
-    session_input = PydanticModel(
-        "Logs/session_input.json", model=Session, description="Session input parameters for the FIP experiment."
-    )
-    rig_input = PydanticModel(
-        "Logs/rig_input.json", model=AindPhysioFipRig, description="Rig input parameters for the FIP experiment."
+    metadata = Metadata(
+        "Logs",
+        session=Session,
+        rig=AindPhysioFipRig,
+        task=AindPhysioFipTaskLogic,
+        task_path=Paths("task_output.json", "task_input.json"),
+        description="Session, rig and task logic of the acquisition (the *_output.json files, else *_input.json).",
     )
     software_events = FipSoftwareEvents(
         "SoftwareEvents",

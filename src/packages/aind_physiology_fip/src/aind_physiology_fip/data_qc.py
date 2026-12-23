@@ -307,7 +307,7 @@ def _run_tests(dataset: contract.Dataset) -> dict[str | None, list[contraqctor.q
 
     runner.add_suite(ContractTestSuite(dataset.load_all().collect_errors()), "Contract tests")
 
-    for data_stream in dataset.iter_all():
+    for data_stream in dataset.walk():
         if isinstance(data_stream, contract.csv.Csv):
             runner.add_suite(CsvTestSuite(data_stream), data_stream.name)
 

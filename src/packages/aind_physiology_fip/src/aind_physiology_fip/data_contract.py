@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 from aind_behavior_services.session import Session
-from contraqctor.contract import Collection, Dataset, Reader, csv
+from contraqctor.contract import Collection, Dataset, Reader, csv, optional
 from contraqctor.contract.json import PydanticModel, SoftwareEvents
 
 from aind_physiology_fip import __semver__
@@ -108,10 +108,12 @@ class FipSoftwareEvents(Collection):
         name="EndSessionTime",
         description="An event emitted at the end of the session. Data contains a UTC timestamp of the session end time.",
     )
-    annotations = SoftwareEvents(
-        "Annotations.json",
-        name="Annotations",
-        description="An event emitted whenever an annotation is made during the session.",
+    annotations = optional(
+        SoftwareEvents(
+            "Annotations.json",
+            name="Annotations",
+            description="An event emitted whenever an annotation is made during the session.",
+        )
     )
     regions = SoftwareEvents(
         "Regions.json",

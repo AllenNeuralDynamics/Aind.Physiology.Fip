@@ -16,7 +16,7 @@ from contraqctor.qc.results import write_results
 from matplotlib.figure import Figure  # never pyplot: the QC runs headless on rig PCs
 
 from aind_physiology_fip import __semver__
-from aind_physiology_fip.data_contract import FipRawFrame, RoiSettings, dataset
+from aind_physiology_fip.data_contract import FipDataset, FipRawFrame, dataset
 from aind_physiology_fip.data_qc_helpers import plot_sensor_floor
 from aind_physiology_fip.extra_types import FipCircle
 
@@ -147,11 +147,11 @@ class FipChannelSignalTestSuite(Suite):
 class FipAcquisitionTestSuite(Suite):
     """Tests for the FIP acquisition dataset"""
 
-    def __init__(self, dataset: contract.Dataset, *, minimum_recording_duration_s: float = 15 * 60) -> None:
+    def __init__(self, dataset: FipDataset, *, minimum_recording_duration_s: float = 15 * 60) -> None:
         self.dataset = dataset
-        self.green_ch = t.cast(contract.csv.Csv, dataset["green"])
-        self.iso_ch = t.cast(contract.csv.Csv, dataset["iso"])
-        self.red_ch = t.cast(contract.csv.Csv, dataset["red"])
+        self.green_ch = dataset.green
+        self.iso_ch = dataset.iso
+        self.red_ch = dataset.red
 
         self.minimum_recording_duration_s = minimum_recording_duration_s
 
@@ -301,7 +301,7 @@ class FipRawImageTestSuite(Suite):
             )
 
 
-def _run_tests(dataset: contract.Dataset) -> dict[str | None, list[contraqctor.qc.Result]]:
+def _run_tests(dataset: FipDataset) -> dict[str | None, list[contraqctor.qc.Result]]:
     runner = Runner()
 
     runner.add_suite(ContractTestSuite(dataset.load_all().collect_errors()), "Contract tests")
@@ -310,22 +310,20 @@ def _run_tests(dataset: contract.Dataset) -> dict[str | None, list[contraqctor.q
         if isinstance(data_stream, contract.csv.Csv):
             runner.add_suite(CsvTestSuite(data_stream), data_stream.name)
 
-    # rig = t.cast(AindPhysioFipRig, dataset["rig_input"])  # todo auto detect fps
-
-    for color, stride, roi in zip(["green", "iso", "red"], [2, 2, 1], ["green_iso", "green_iso", "red"]):
-        color_channel = t.cast(contract.csv.Csv, dataset[color])
+    regions = dataset.regions.data
+    channels = [
+        (dataset.green, dataset.raw_green, 2, regions.camera_green_iso_background, regions.camera_green_iso_roi),
+        (dataset.iso, dataset.raw_iso, 2, regions.camera_green_iso_background, regions.camera_green_iso_roi),
+        (dataset.red, dataset.raw_red, 1, regions.camera_red_background, regions.camera_red_roi),
+    ]
+    for color_channel, raw_frames, stride, background, rois in channels:
         runner.add_suite(
             FipChannelMetadataTestSuite(color_channel, frame_stride=stride, expected_fps=20),
             color_channel.name,
         )
         runner.add_suite(FipChannelSignalTestSuite(color_channel), color_channel.name)
         runner.add_suite(
-            FipRawImageTestSuite(
-                t.cast(FipRawFrame, dataset[f"raw_{color}"]),
-                color_channel,
-                getattr(t.cast(RoiSettings, dataset["regions"].data), f"camera_{roi}_background"),
-                getattr(t.cast(RoiSettings, dataset["regions"].data), f"camera_{roi}_roi"),
-            ),
+            FipRawImageTestSuite(raw_frames, color_channel, background, rois),
             color_channel.name,
         )
     runner.add_suite(

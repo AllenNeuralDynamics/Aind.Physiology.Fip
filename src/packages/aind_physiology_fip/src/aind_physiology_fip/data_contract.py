@@ -120,10 +120,12 @@ class FipSoftwareEvents(Collection):
         name="Regions",
         description="An event emitted whenever a new region is defined during the session.",
     )
-    hardware_qa = SoftwareEvents(
-        "HardwareQA.json",
-        name="HardwareQA",
-        description="An event emitted whenever a hardware QA check warning is emitted during the session.",
+    hardware_qa = optional(
+        SoftwareEvents(
+            "HardwareQA.json",
+            name="HardwareQA",
+            description="An event emitted whenever a hardware QA check warning is emitted during the session.",
+        )
     )
     light_source_output = SoftwareEvents(
         "LightSourceOutput.json",

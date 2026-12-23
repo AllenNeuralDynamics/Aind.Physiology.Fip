@@ -211,11 +211,3 @@ class FipDataset(Dataset):
 
 def dataset(root: os.PathLike) -> FipDataset:
     return FipDataset(root, name="fip")
-
-
-def render_dataset() -> str:
-    """Render the declared data contract for the documentation."""
-    from contraqctor.contract import describe_contract
-    from contraqctor.contract.render import to_html
-
-    return to_html(describe_contract(FipDataset))

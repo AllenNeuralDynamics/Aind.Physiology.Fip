@@ -55,9 +55,11 @@ def _generate_dataset_html() -> None:
     try:
         import re
 
-        import aind_physiology_fip.data_contract as contract
+        from aind_physiology_fip.data_contract import FipDataset
+        from contraqctor.contract import describe_contract
+        from contraqctor.contract.render import to_html
 
-        html = contract.render_dataset()
+        html = to_html(describe_contract(FipDataset))
 
         # Extract <style> block content and scope all rules under .dataset-tree
         style_match = re.search(r"<style>(.*?)</style>", html, re.DOTALL)

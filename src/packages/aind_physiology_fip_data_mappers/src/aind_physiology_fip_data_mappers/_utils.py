@@ -231,8 +231,8 @@ def read_frame_metadata(epoch_dataset: Dataset, stream: str) -> FrameMetadata:
     Goes through the data contract rather than reading ``<channel>_metadata.json`` directly, so
     that the file name, the parsing and the validation stay defined in one place.
     """
-    params = epoch_dataset[stream].read().params
-    return FrameMetadata(params.width, params.height)
+    frames = epoch_dataset[stream].read()
+    return FrameMetadata(frames.width, frames.height)
 
 
 def camera_frame_metadata(epoch: Path, camera: CameraSpec) -> FrameMetadata:

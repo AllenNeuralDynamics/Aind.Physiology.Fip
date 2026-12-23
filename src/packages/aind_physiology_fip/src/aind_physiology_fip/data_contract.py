@@ -18,53 +18,52 @@ from aind_physiology_fip.task_logic import AindPhysioFipTaskLogic
 logger = logging.getLogger(__name__)
 
 
-@dataclasses.dataclass
-class _FipFrameReaderParams:
+_DTYPES: dict[str, type[np.unsignedinteger]] = {"U8": np.uint8, "U16": np.uint16}
+"""Numpy type of each ``Depth`` value of a raw frame metadata file."""
+
+
+@dataclasses.dataclass(frozen=True)
+class FipFrames:
+    """Lazy access to the frames of a raw FIP ``.bin`` file."""
+
     path: Path
+    width: int
+    height: int
+    dtype: type[np.unsignedinteger] = np.uint16
     layout: t.Literal["row_major", "column_major"] = "column_major"
-    bit_depth: t.Literal[np.uint16, np.uint8, np.float32] = np.uint16
-    width: int = 200
-    height: int = 200
 
-
-@dataclasses.dataclass
-class FipFrameReader:
-    params: _FipFrameReaderParams
-
-    def __post_init__(self):
-        self.frame_size_bytes = self.params.width * self.params.height * np.dtype(self.params.bit_depth).itemsize
-
-    def get_frames(self, frame_indices: list[int]) -> list[np.ndarray]:
-        file_path = Path(self.params.path)
-        if not file_path.exists():
-            raise FileNotFoundError(f"File {file_path} does not exist.")
-        frames = []
-        with open(file_path, "rb") as f:
-            for idx in frame_indices:
-                f.seek(idx * self.frame_size_bytes)
-
-                frame_data = np.fromfile(f, dtype=self.params.bit_depth, count=self.params.width * self.params.height)
-
-                if self.params.layout == "row_major":
-                    frame = frame_data.reshape((self.params.height, self.params.width))
-                else:
-                    frame = frame_data.reshape((self.params.width, self.params.height)).T
-                frames.append(frame)
-        return frames
+    @property
+    def frame_size_bytes(self) -> int:
+        return self.width * self.height * np.dtype(self.dtype).itemsize
 
     @property
     def number_of_frames(self) -> int:
-        file_path = Path(self.params.path)
-        if not file_path.exists():
-            raise FileNotFoundError(f"File {file_path} does not exist.")
-        file_size = file_path.stat().st_size
-        return file_size // self.frame_size_bytes
+        if not self.path.exists():
+            raise FileNotFoundError(f"File {self.path} does not exist.")
+        return self.path.stat().st_size // self.frame_size_bytes
+
+    def get_frames(self, frame_indices: list[int]) -> list[np.ndarray]:
+        if not self.path.exists():
+            raise FileNotFoundError(f"File {self.path} does not exist.")
+        frames = []
+        with open(self.path, "rb") as f:
+            for idx in frame_indices:
+                f.seek(idx * self.frame_size_bytes)
+                frame_data = np.fromfile(f, dtype=self.dtype, count=self.width * self.height)
+                if self.layout == "row_major":
+                    frame = frame_data.reshape((self.height, self.width))
+                else:
+                    frame = frame_data.reshape((self.width, self.height)).T
+                frames.append(frame)
+        return frames
 
 
-class FipRawFrame(Reader[FipFrameReader]):
+class FipRawFrame(Reader[FipFrames]):
+    """Raw frames of one camera channel, described by the ``<stem>_metadata.json`` next to the file."""
+
     metadata_file: str | None = None
 
-    def _read(self) -> FipFrameReader:
+    def _read(self) -> FipFrames:
         frame_file = Path(self.resolved_path)
         if self.metadata_file is None:
             metadata_file = frame_file.with_name(f"{frame_file.stem}_metadata.json")
@@ -75,27 +74,14 @@ class FipRawFrame(Reader[FipFrameReader]):
         with open(metadata_file, "r", encoding="utf-8") as f:
             metadata = json.load(f)
 
-        width = metadata.get("Width", None)
-        height = metadata.get("Height", None)
+        width = metadata.get("Width")
+        height = metadata.get("Height")
         if width is None or height is None:
-            raise ValueError("Metadata file must contain 'width' and 'height' fields.")
-        depth = metadata.get("Depth", None)
-        if depth is None:
-            raise ValueError("Metadata file must contain 'Depth' field.")
-
-        bit_depth: t.Literal[np.uint16, np.uint8]
-        if depth not in ["U8", "U16"]:
-            raise ValueError(f"Unsupported depth {depth}. Supported depths are 'U8' and 'U16'.")
-        if depth == "U8":
-            bit_depth = np.uint8
-        elif depth == "U16":
-            bit_depth = np.uint16
-
-        return FipFrameReader(
-            _FipFrameReaderParams(
-                path=frame_file, layout="column_major", bit_depth=bit_depth, width=width, height=height
-            )
-        )
+            raise ValueError("Metadata file must contain 'Width' and 'Height' fields.")
+        depth = metadata.get("Depth")
+        if depth not in _DTYPES:
+            raise ValueError(f"Unsupported depth {depth!r}. Supported depths are {sorted(_DTYPES)}.")
+        return FipFrames(path=frame_file, width=width, height=height, dtype=_DTYPES[depth])
 
 
 class FipSoftwareEvents(Collection):

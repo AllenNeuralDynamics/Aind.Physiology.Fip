@@ -1,6 +1,5 @@
 import matplotlib
 import matplotlib.figure
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
@@ -12,7 +11,8 @@ def plot_sensor_floor(background_ch: pd.Series | np.ndarray, channel: str) -> tu
     Plot histograms for sensor floor values of three channels.
     """
 
-    fig, ax = plt.subplots(2, 1, figsize=(10, 8))
+    fig = matplotlib.figure.Figure(figsize=(10, 8))
+    ax = fig.subplots(2, 1)
 
     floor_mean = np.mean(background_ch).astype(float)
 

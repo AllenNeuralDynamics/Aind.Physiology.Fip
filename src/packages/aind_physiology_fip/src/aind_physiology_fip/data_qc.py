@@ -1,13 +1,9 @@
 import re
-import secrets
 import typing as t
 from pathlib import Path
 
 import contraqctor.qc
 import cv2
-import matplotlib
-import matplotlib.figure
-import matplotlib.pyplot as plt
 import numpy as np
 import pydantic
 import pydantic_settings
@@ -16,6 +12,8 @@ from contraqctor import contract
 from contraqctor.qc import ContextExportableObj, Runner, Suite
 from contraqctor.qc.contract import ContractTestSuite
 from contraqctor.qc.csv import CsvTestSuite
+from contraqctor.qc.results import write_results
+from matplotlib.figure import Figure  # never pyplot: the QC runs headless on rig PCs
 
 from aind_physiology_fip import __semver__
 from aind_physiology_fip.data_contract import FipRawFrame, RoiSettings, dataset
@@ -280,7 +278,8 @@ class FipRawImageTestSuite(Suite):
 
             metrics[f"roi_{i}_cv"] = cv
 
-        fig, ax = plt.subplots(figsize=(10, 10))
+        fig = Figure(figsize=(10, 10))
+        ax = fig.subplots()
         ax.imshow(render_image)
         ax.set_title(f"ROI Selection for {self.color_name} Channel")
         ax.axis("off")
@@ -338,27 +337,13 @@ def _run_tests(dataset: contract.Dataset) -> dict[str | None, list[contraqctor.q
     return results
 
 
-def _save_assets(results: dict[str | None, list[contraqctor.qc.Result]], asset_path: Path | None) -> None:
-    if asset_path is None:
-        return
-    asset_path.mkdir(parents=True, exist_ok=True)
-    for group_results in results.values():
-        for result in group_results:
-            if isinstance(result.context, dict):
-                asset = result.context.get("asset", None)
-                if isinstance(asset, ContextExportableObj) and isinstance(asset.asset, matplotlib.figure.Figure):
-                    asset.asset.savefig(
-                        asset_path / f"{result.suite_name}_{result.test_name}_{secrets.token_hex(4)}.png"
-                    )
-
-
 class DataQcCli(pydantic_settings.BaseSettings, cli_kebab_case=True):
     data_path: pydantic_settings.CliPositionalArg[Path] = pydantic.Field(
         description="Path to the session data directory."
     )
-    asset_path: Path | None = pydantic.Field(
-        default=Path("."),
-        description="Path to the asset root directory. If not provided, the current working directory will be used. Set None to disable saving assets.",
+    output_path: Path | None = pydantic.Field(
+        default=None,
+        description="Folder to write the QC results into (results.json and assets/). If not provided, results are not saved.",
     )
     version: str = pydantic.Field(default=__semver__, description="Version of the dataset.")
 
@@ -367,7 +352,8 @@ class DataQcCli(pydantic_settings.BaseSettings, cli_kebab_case=True):
             raise FileNotFoundError(f"Dataset path {self.data_path} does not exist.")
         _dataset = dataset(Path(self.data_path))
         results = _run_tests(_dataset)
-        _save_assets(results, self.asset_path)
+        if self.output_path is not None:
+            write_results(results, self.output_path, dataset=_dataset)
 
 
 if __name__ == "__main__":

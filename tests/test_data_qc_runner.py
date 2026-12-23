@@ -1,7 +1,10 @@
+import json
+
 import pytest
 from aind_physiology_fip.data_contract import dataset
-from aind_physiology_fip.data_qc import DataQcCli, _run_tests, _save_assets
+from aind_physiology_fip.data_qc import DataQcCli, _run_tests
 from contraqctor.qc import Status
+from contraqctor.qc.results import ASSETS_FOLDER, RESULTS_FILE
 
 
 @pytest.fixture
@@ -41,32 +44,26 @@ def test_run_tests_flags_injected_fault(session_factory):
     assert "test_has_nans" in failed
 
 
-def test_save_assets_writes_figures(results, tmp_path):
-    """Figures attached to results are saved as PNGs named after their tests."""
-    out = tmp_path / "assets"
-    _save_assets(results, out)
-    names = [p.name for p in out.glob("*.png")]
-    assert any("test_sensor_floor" in n for n in names)
-    assert any("test_roi_selection" in n for n in names)
-
-
-def test_save_assets_is_noop_without_path(results, tmp_path, monkeypatch):
-    """No asset path means nothing is written."""
-    cwd = tmp_path / "cwd"
-    cwd.mkdir()
-    monkeypatch.chdir(cwd)
-    _save_assets(results, None)
-    assert list(cwd.iterdir()) == []
-
-
 def test_cli_rejects_missing_data_path(tmp_path):
     """The CLI raises FileNotFoundError for a data path that does not exist."""
     with pytest.raises(FileNotFoundError):
-        DataQcCli(data_path=tmp_path / "missing", asset_path=None).cli_cmd()
+        DataQcCli(data_path=tmp_path / "missing", output_path=None).cli_cmd()
 
 
-def test_cli_runs_end_to_end(session_factory, tmp_path):
-    """The CLI runs all suites on a session and saves the figures."""
-    out = tmp_path / "assets"
-    DataQcCli(data_path=session_factory(), asset_path=out).cli_cmd()
-    assert any(out.glob("*.png"))
+def test_cli_writes_results_and_assets(session_factory, tmp_path):
+    """The CLI runs all suites on a session and writes results.json and the figures into --output-path."""
+    out = tmp_path / "qc"
+    DataQcCli(data_path=session_factory(), output_path=out).cli_cmd()
+    results = json.loads((out / RESULTS_FILE).read_text(encoding="utf-8"))
+    assert results["results"]
+    assert not [r for r in results["results"] if r["status"] == "error"]
+    assert any((out / ASSETS_FOLDER).glob("*.png"))
+
+
+def test_cli_writes_nothing_without_output_path(session_factory, tmp_path, monkeypatch):
+    """Without --output-path nothing is written."""
+    cwd = tmp_path / "cwd"
+    cwd.mkdir()
+    monkeypatch.chdir(cwd)
+    DataQcCli(data_path=session_factory()).cli_cmd()
+    assert list(cwd.iterdir()) == []

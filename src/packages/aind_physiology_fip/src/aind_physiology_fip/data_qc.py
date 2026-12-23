@@ -15,7 +15,6 @@ from contraqctor.qc.csv import CsvTestSuite
 from contraqctor.qc.results import write_results
 from matplotlib.figure import Figure  # never pyplot: the QC runs headless on rig PCs
 
-from aind_physiology_fip import __semver__
 from aind_physiology_fip.data_contract import FipDataset, FipRawFrame, dataset
 from aind_physiology_fip.data_qc_helpers import plot_sensor_floor
 from aind_physiology_fip.extra_types import FipCircle
@@ -343,7 +342,6 @@ class DataQcCli(pydantic_settings.BaseSettings, cli_kebab_case=True):
         default=None,
         description="Folder to write the QC results into (results.json and assets/). If not provided, results are not saved.",
     )
-    version: str = pydantic.Field(default=__semver__, description="Version of the dataset.")
 
     def cli_cmd(self):
         if not Path(self.data_path).exists():

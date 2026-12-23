@@ -2,13 +2,13 @@
 
 import dataclasses
 import enum
+from collections.abc import Callable
 from pathlib import Path
 
 from aind_data_schema.components import devices
 from aind_data_schema_models import units
-from aind_physiology_fip.data_contract import dataset
+from aind_physiology_fip.data_contract import FipDataset, FipRawFrame, dataset
 from aind_physiology_fip.rig import Ports
-from contraqctor.contract import Dataset
 
 # -------------------------------
 # Device constants
@@ -210,11 +210,11 @@ class CameraSpec:
     """A FIP camera and the raw frame streams it writes, one per channel it acquires."""
 
     name: TrackedDeviceName
-    frame_streams: tuple[str, ...]
+    frame_streams: tuple[Callable[[FipDataset], FipRawFrame], ...]
 
 
-GREEN_ISO_CAMERA = CameraSpec(TrackedDeviceName.CAMERA_GREEN_ISO, ("raw_green", "raw_iso"))
-RED_CAMERA = CameraSpec(TrackedDeviceName.CAMERA_RED, ("raw_red",))
+GREEN_ISO_CAMERA = CameraSpec(TrackedDeviceName.CAMERA_GREEN_ISO, (lambda ds: ds.raw_green, lambda ds: ds.raw_iso))
+RED_CAMERA = CameraSpec(TrackedDeviceName.CAMERA_RED, (lambda ds: ds.raw_red,))
 
 
 @dataclasses.dataclass(frozen=True)
@@ -225,13 +225,13 @@ class FrameMetadata:
     crop_height: int
 
 
-def read_frame_metadata(epoch_dataset: Dataset, stream: str) -> FrameMetadata:
+def read_frame_metadata(stream: FipRawFrame) -> FrameMetadata:
     """Crop geometry recorded for one raw frame stream.
 
     Goes through the data contract rather than reading ``<channel>_metadata.json`` directly, so
     that the file name, the parsing and the validation stay defined in one place.
     """
-    frames = epoch_dataset[stream].read()
+    frames = stream.read()
     return FrameMetadata(frames.width, frames.height)
 
 
@@ -243,7 +243,8 @@ def camera_frame_metadata(epoch: Path, camera: CameraSpec) -> FrameMetadata:
     no value the mapper would be entitled to pick if they did not.
     """
     epoch_dataset = dataset(root=epoch)
-    found = {stream: read_frame_metadata(epoch_dataset, stream) for stream in camera.frame_streams}
+    streams = [get_stream(epoch_dataset) for get_stream in camera.frame_streams]
+    found = {stream.name: read_frame_metadata(stream) for stream in streams}
     if len(set(found.values())) > 1:
         detail = "; ".join(f"{stream}={m.crop_width}x{m.crop_height}" for stream, m in sorted(found.items()))
         raise ValueError(f"Frame metadata for {camera.name} disagrees between channels in {epoch}: {detail}")

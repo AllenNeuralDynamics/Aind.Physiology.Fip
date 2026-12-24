@@ -1,13 +1,9 @@
 import re
-import secrets
 import typing as t
 from pathlib import Path
 
 import contraqctor.qc
 import cv2
-import matplotlib
-import matplotlib.figure
-import matplotlib.pyplot as plt
 import numpy as np
 import pydantic
 import pydantic_settings
@@ -16,9 +12,10 @@ from contraqctor import contract
 from contraqctor.qc import ContextExportableObj, Runner, Suite
 from contraqctor.qc.contract import ContractTestSuite
 from contraqctor.qc.csv import CsvTestSuite
+from contraqctor.qc.results import write_results
+from matplotlib.figure import Figure  # never pyplot: the QC runs headless on rig PCs
 
-from aind_physiology_fip import __semver__
-from aind_physiology_fip.data_contract import FipRawFrame, RoiSettings, dataset
+from aind_physiology_fip.data_contract import FipDataset, FipRawFrame, dataset
 from aind_physiology_fip.data_qc_helpers import plot_sensor_floor
 from aind_physiology_fip.extra_types import FipCircle
 
@@ -149,11 +146,11 @@ class FipChannelSignalTestSuite(Suite):
 class FipAcquisitionTestSuite(Suite):
     """Tests for the FIP acquisition dataset"""
 
-    def __init__(self, dataset: contract.Dataset, *, minimum_recording_duration_s: float = 15 * 60) -> None:
+    def __init__(self, dataset: FipDataset, *, minimum_recording_duration_s: float = 15 * 60) -> None:
         self.dataset = dataset
-        self.green_ch = t.cast(contract.csv.Csv, dataset["green"])
-        self.iso_ch = t.cast(contract.csv.Csv, dataset["iso"])
-        self.red_ch = t.cast(contract.csv.Csv, dataset["red"])
+        self.green_ch = dataset.green
+        self.iso_ch = dataset.iso
+        self.red_ch = dataset.red
 
         self.minimum_recording_duration_s = minimum_recording_duration_s
 
@@ -280,7 +277,8 @@ class FipRawImageTestSuite(Suite):
 
             metrics[f"roi_{i}_cv"] = cv
 
-        fig, ax = plt.subplots(figsize=(10, 10))
+        fig = Figure(figsize=(10, 10))
+        ax = fig.subplots()
         ax.imshow(render_image)
         ax.set_title(f"ROI Selection for {self.color_name} Channel")
         ax.axis("off")
@@ -302,31 +300,29 @@ class FipRawImageTestSuite(Suite):
             )
 
 
-def _run_tests(dataset: contract.Dataset) -> dict[str | None, list[contraqctor.qc.Result]]:
+def _run_tests(dataset: FipDataset) -> dict[str | None, list[contraqctor.qc.Result]]:
     runner = Runner()
 
     runner.add_suite(ContractTestSuite(dataset.load_all().collect_errors()), "Contract tests")
 
-    for data_stream in dataset.iter_all():
+    for data_stream in dataset.walk():
         if isinstance(data_stream, contract.csv.Csv):
             runner.add_suite(CsvTestSuite(data_stream), data_stream.name)
 
-    # rig = t.cast(AindPhysioFipRig, dataset["rig_input"])  # todo auto detect fps
-
-    for color, stride, roi in zip(["green", "iso", "red"], [2, 2, 1], ["green_iso", "green_iso", "red"]):
-        color_channel = t.cast(contract.csv.Csv, dataset[color])
+    regions = dataset.regions.data
+    channels = [
+        (dataset.green, dataset.raw_green, 2, regions.camera_green_iso_background, regions.camera_green_iso_roi),
+        (dataset.iso, dataset.raw_iso, 2, regions.camera_green_iso_background, regions.camera_green_iso_roi),
+        (dataset.red, dataset.raw_red, 1, regions.camera_red_background, regions.camera_red_roi),
+    ]
+    for color_channel, raw_frames, stride, background, rois in channels:
         runner.add_suite(
             FipChannelMetadataTestSuite(color_channel, frame_stride=stride, expected_fps=20),
             color_channel.name,
         )
         runner.add_suite(FipChannelSignalTestSuite(color_channel), color_channel.name)
         runner.add_suite(
-            FipRawImageTestSuite(
-                t.cast(FipRawFrame, dataset[f"raw_{color}"]),
-                color_channel,
-                getattr(t.cast(RoiSettings, dataset["regions"].data), f"camera_{roi}_background"),
-                getattr(t.cast(RoiSettings, dataset["regions"].data), f"camera_{roi}_roi"),
-            ),
+            FipRawImageTestSuite(raw_frames, color_channel, background, rois),
             color_channel.name,
         )
     runner.add_suite(
@@ -338,36 +334,22 @@ def _run_tests(dataset: contract.Dataset) -> dict[str | None, list[contraqctor.q
     return results
 
 
-def _save_assets(results: dict[str | None, list[contraqctor.qc.Result]], asset_path: Path | None) -> None:
-    if asset_path is None:
-        return
-    asset_path.mkdir(parents=True, exist_ok=True)
-    for group_results in results.values():
-        for result in group_results:
-            if isinstance(result.context, dict):
-                asset = result.context.get("asset", None)
-                if isinstance(asset, ContextExportableObj) and isinstance(asset.asset, matplotlib.figure.Figure):
-                    asset.asset.savefig(
-                        asset_path / f"{result.suite_name}_{result.test_name}_{secrets.token_hex(4)}.png"
-                    )
-
-
 class DataQcCli(pydantic_settings.BaseSettings, cli_kebab_case=True):
     data_path: pydantic_settings.CliPositionalArg[Path] = pydantic.Field(
         description="Path to the session data directory."
     )
-    asset_path: Path | None = pydantic.Field(
-        default=Path("."),
-        description="Path to the asset root directory. If not provided, the current working directory will be used. Set None to disable saving assets.",
+    output_path: Path | None = pydantic.Field(
+        default=None,
+        description="Folder to write the QC results into (results.json and assets/). If not provided, results are not saved.",
     )
-    version: str = pydantic.Field(default=__semver__, description="Version of the dataset.")
 
     def cli_cmd(self):
         if not Path(self.data_path).exists():
             raise FileNotFoundError(f"Dataset path {self.data_path} does not exist.")
         _dataset = dataset(Path(self.data_path))
         results = _run_tests(_dataset)
-        _save_assets(results, self.asset_path)
+        if self.output_path is not None:
+            write_results(results, self.output_path, dataset=_dataset)
 
 
 if __name__ == "__main__":

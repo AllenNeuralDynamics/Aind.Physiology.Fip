@@ -1,248 +1,216 @@
 import dataclasses
 import json
 import logging
-import os
 import typing as t
 from pathlib import Path
 
 import numpy as np
 from aind_behavior_services.session import Session
-from contraqctor.contract import Dataset, DataStream, DataStreamCollection, FilePathBaseParam, csv
+from contraqctor.contract import (
+    Collection,
+    ContractVersions,
+    Dataset,
+    Metadata,
+    Paths,
+    Reader,
+    VersionRange,
+    csv,
+    optional,
+)
 from contraqctor.contract.json import PydanticModel, SoftwareEvents
 
 from aind_physiology_fip import __semver__
 from aind_physiology_fip.extra_types import RoiSettings
 from aind_physiology_fip.rig import AindPhysioFipRig
+from aind_physiology_fip.task_logic import AindPhysioFipTaskLogic
 
 logger = logging.getLogger(__name__)
 
 
-@dataclasses.dataclass
-class _FipFrameReaderParams(FilePathBaseParam):
+_DTYPES: dict[str, type[np.unsignedinteger]] = {"U8": np.uint8, "U16": np.uint16}
+"""Numpy type of each ``Depth`` value of a raw frame metadata file."""
+
+
+@dataclasses.dataclass(frozen=True)
+class FipFrames:
+    """Lazy access to the frames of a raw FIP ``.bin`` file."""
+
+    path: Path
+    width: int
+    height: int
+    dtype: type[np.unsignedinteger] = np.uint16
     layout: t.Literal["row_major", "column_major"] = "column_major"
-    bit_depth: t.Literal[np.uint16, np.uint8, np.float32] = np.uint16
-    width: int = 200
-    height: int = 200
 
-
-@dataclasses.dataclass
-class FipFrameReader:
-    params: _FipFrameReaderParams
-
-    def __post_init__(self):
-        self.frame_size_bytes = self.params.width * self.params.height * np.dtype(self.params.bit_depth).itemsize
-
-    def get_frames(self, frame_indices: list[int]) -> list[np.ndarray]:
-        file_path = Path(self.params.path)
-        if not file_path.exists():
-            raise FileNotFoundError(f"File {file_path} does not exist.")
-        frames = []
-        with open(file_path, "rb") as f:
-            for idx in frame_indices:
-                f.seek(idx * self.frame_size_bytes)
-
-                frame_data = np.fromfile(f, dtype=self.params.bit_depth, count=self.params.width * self.params.height)
-
-                if self.params.layout == "row_major":
-                    frame = frame_data.reshape((self.params.height, self.params.width))
-                else:
-                    frame = frame_data.reshape((self.params.width, self.params.height)).T
-                frames.append(frame)
-        return frames
+    @property
+    def frame_size_bytes(self) -> int:
+        return self.width * self.height * np.dtype(self.dtype).itemsize
 
     @property
     def number_of_frames(self) -> int:
-        file_path = Path(self.params.path)
-        if not file_path.exists():
-            raise FileNotFoundError(f"File {file_path} does not exist.")
-        file_size = file_path.stat().st_size
-        return file_size // self.frame_size_bytes
+        if not self.path.exists():
+            raise FileNotFoundError(f"File {self.path} does not exist.")
+        return self.path.stat().st_size // self.frame_size_bytes
+
+    def get_frames(self, frame_indices: list[int]) -> list[np.ndarray]:
+        if not self.path.exists():
+            raise FileNotFoundError(f"File {self.path} does not exist.")
+        frames = []
+        with open(self.path, "rb") as f:
+            for idx in frame_indices:
+                f.seek(idx * self.frame_size_bytes)
+                frame_data = np.fromfile(f, dtype=self.dtype, count=self.width * self.height)
+                if self.layout == "row_major":
+                    frame = frame_data.reshape((self.height, self.width))
+                else:
+                    frame = frame_data.reshape((self.width, self.height)).T
+                frames.append(frame)
+        return frames
 
 
-@dataclasses.dataclass
-class FipRawFrameParams(FilePathBaseParam):
-    metadata_file: Path | None = None
+class FipRawFrame(Reader[FipFrames]):
+    """Raw frames of one camera channel, described by the ``<stem>_metadata.json`` next to the file."""
 
+    metadata_file: str | None = None
 
-class FipRawFrame(DataStream[FipFrameReader, FipRawFrameParams]):
-    make_params = FipRawFrameParams
-
-    @staticmethod
-    def _reader(params: FipRawFrameParams) -> FipFrameReader:
-        if params.metadata_file is None:
-            metadata_file = Path(str(params.path).replace(".bin", "_metadata.json"))
+    def _read(self) -> FipFrames:
+        frame_file = Path(self.resolved_path)
+        if self.metadata_file is None:
+            metadata_file = frame_file.with_name(f"{frame_file.stem}_metadata.json")
         else:
-            metadata_file = params.metadata_file
+            metadata_file = frame_file.parent / self.metadata_file
         if not metadata_file.exists():
             raise FileNotFoundError(f"Metadata file {metadata_file} does not exist.")
         with open(metadata_file, "r", encoding="utf-8") as f:
             metadata = json.load(f)
 
-        width = metadata.get("Width", None)
-        height = metadata.get("Height", None)
+        width = metadata.get("Width")
+        height = metadata.get("Height")
         if width is None or height is None:
-            raise ValueError("Metadata file must contain 'width' and 'height' fields.")
-        depth = metadata.get("Depth", None)
-        if depth is None:
-            raise ValueError("Metadata file must contain 'Depth' field.")
-
-        bit_depth: t.Literal[np.uint16, np.uint8]
-        if depth not in ["U8", "U16"]:
-            raise ValueError(f"Unsupported depth {depth}. Supported depths are 'U8' and 'U16'.")
-        if depth == "U8":
-            bit_depth = np.uint8
-        elif depth == "U16":
-            bit_depth = np.uint16
-
-        return FipFrameReader(
-            _FipFrameReaderParams(
-                path=params.path, layout="column_major", bit_depth=bit_depth, width=width, height=height
-            )
-        )
+            raise ValueError("Metadata file must contain 'Width' and 'Height' fields.")
+        depth = metadata.get("Depth")
+        if depth not in _DTYPES:
+            raise ValueError(f"Unsupported depth {depth!r}. Supported depths are {sorted(_DTYPES)}.")
+        return FipFrames(path=frame_file, width=width, height=height, dtype=_DTYPES[depth])
 
 
-def dataset(root: os.PathLike) -> Dataset:
-    root = Path(root)
-    dataset = Dataset(
-        version=__semver__,
-        name="fip",
-        data_streams=[
-            FipRawFrame(
-                "raw_green",
-                reader_params=FipRawFrame.make_params(path=Path(root) / "green.bin"),
-                description="Green camera channel raw frames.",
-            ),
-            FipRawFrame(
-                "raw_red",
-                reader_params=FipRawFrame.make_params(path=Path(root) / "red.bin"),
-                description="Red camera channel raw frames.",
-            ),
-            FipRawFrame(
-                "raw_iso",
-                reader_params=FipRawFrame.make_params(path=Path(root) / "iso.bin"),
-                description="Iso camera channel raw frames.",
-            ),
-            FipRawFrame(
-                "background_raw_green",
-                reader_params=FipRawFrame.make_params(
-                    path=Path(root) / "background_green.bin", metadata_file=Path(root) / "green_metadata.json"
-                ),
-                description="Green camera channel raw background frames. This file is optional.",
-            ),
-            FipRawFrame(
-                "background_raw_red",
-                reader_params=FipRawFrame.make_params(
-                    path=Path(root) / "background_red.bin", metadata_file=Path(root) / "red_metadata.json"
-                ),
-                description="Red camera channel raw background frames. This file is optional.",
-            ),
-            FipRawFrame(
-                "background_raw_iso",
-                reader_params=FipRawFrame.make_params(
-                    path=Path(root) / "background_iso.bin", metadata_file=Path(root) / "iso_metadata.json"
-                ),
-                description="Iso camera channel raw background frames. This file is optional.",
-            ),
-            csv.Csv(
-                "green",
-                reader_params=csv.CsvParams(path=Path(root) / "green.csv", index="ReferenceTime"),
-                description="Timeseries of integrated fluorescence for green camera channel.",
-            ),
-            csv.Csv(
-                "red",
-                reader_params=csv.CsvParams(path=Path(root) / "red.csv", index="ReferenceTime"),
-                description="Timeseries of integrated fluorescence for red camera channel.",
-            ),
-            csv.Csv(
-                "iso",
-                reader_params=csv.CsvParams(path=Path(root) / "iso.csv", index="ReferenceTime"),
-                description="Timeseries of integrated fluorescence for iso camera channel.",
-            ),
-            csv.Csv(
-                "background_green",
-                reader_params=csv.CsvParams(path=Path(root) / "background_green.csv", index="ReferenceTime"),
-                description="Timeseries of integrated fluorescence for background green camera channel.",
-            ),
-            csv.Csv(
-                "background_red",
-                reader_params=csv.CsvParams(path=Path(root) / "background_red.csv", index="ReferenceTime"),
-                description="Timeseries of integrated fluorescence for background red camera channel.",
-            ),
-            csv.Csv(
-                "background_iso",
-                reader_params=csv.CsvParams(path=Path(root) / "background_iso.csv", index="ReferenceTime"),
-                description="Timeseries of integrated fluorescence for background iso camera channel.",
-            ),
-            csv.Csv(
-                "camera_green_iso_metadata",
-                reader_params=csv.CsvParams(path=Path(root) / "camera_green_iso_metadata.csv", index="ReferenceTime"),
-                description="Metadata for the camera that acquires the iso and green channels",
-            ),
-            csv.Csv(
-                "camera_red_metadata",
-                reader_params=csv.CsvParams(path=Path(root) / "camera_red_metadata.csv", index="ReferenceTime"),
-                description="Metadata for the camera that acquires the red channel",
-            ),
-            PydanticModel(
-                "regions",
-                reader_params=PydanticModel.make_params(path=Path(root) / "regions.json", model=RoiSettings),
-                description="Regions of interest used to integrate fluorescence in the raw frames.",
-            ),
-            PydanticModel(
-                "session_input",
-                reader_params=PydanticModel.make_params(path=Path(root) / "Logs/session_input.json", model=Session),
-                description="Session input parameters for the FIP experiment.",
-            ),
-            PydanticModel(
-                "rig_input",
-                reader_params=PydanticModel.make_params(
-                    path=Path(root) / "Logs/rig_input.json", model=AindPhysioFipRig
-                ),
-                description="Rig input parameters for the FIP experiment.",
-            ),
-            DataStreamCollection(
-                name="SoftwareEvents",
-                description="Software events generated by the workflow. The timestamps of these events are low precision and should not be used to align to physiology data.",
-                data_streams=[
-                    SoftwareEvents(
-                        name="StartSessionTime",
-                        description="An event emitted at the start of the session. Data contains a UTC timestamp of the session start time.",
-                        reader_params=SoftwareEvents.make_params(path=root / "SoftwareEvents/StartSessionTime.json"),
-                    ),
-                    SoftwareEvents(
-                        name="EndSessionTime",
-                        description="An event emitted at the end of the session. Data contains a UTC timestamp of the session end time.",
-                        reader_params=SoftwareEvents.make_params(path=root / "SoftwareEvents/EndSessionTime.json"),
-                    ),
-                    SoftwareEvents(
-                        name="Annotations",
-                        description="An event emitted whenever an annotation is made during the session.",
-                        reader_params=SoftwareEvents.make_params(path=root / "SoftwareEvents/Annotations.json"),
-                    ),
-                    SoftwareEvents(
-                        name="Regions",
-                        description="An event emitted whenever a new region is defined during the session.",
-                        reader_params=SoftwareEvents.make_params(path=root / "SoftwareEvents/Regions.json"),
-                    ),
-                    SoftwareEvents(
-                        name="HardwareQA",
-                        description="An event emitted whenever a hardware QA check warning is emitted during the session.",
-                        reader_params=SoftwareEvents.make_params(path=root / "SoftwareEvents/HardwareQA.json"),
-                    ),
-                    SoftwareEvents(
-                        name="LightSourceOutput",
-                        description="Stores the power of each light source (blue, uv, lime) used during the acquisition, and whether it is calibrated (power in uW) or driven by raw duty cycle (power is the duty cycle fraction, 0-1).",
-                        reader_params=SoftwareEvents.make_params(path=root / "SoftwareEvents/LightSourceOutput.json"),
-                    ),
-                ],
-            ),
-        ],
+class FipSoftwareEvents(Collection):
+    start_session_time = SoftwareEvents(
+        "StartSessionTime.json",
+        name="StartSessionTime",
+        description="An event emitted at the start of the session. Data contains a UTC timestamp of the session start time.",
     )
-    return dataset
+    end_session_time = SoftwareEvents(
+        "EndSessionTime.json",
+        name="EndSessionTime",
+        description="An event emitted at the end of the session. Data contains a UTC timestamp of the session end time.",
+    )
+    annotations = optional(
+        SoftwareEvents(
+            "Annotations.json",
+            name="Annotations",
+            description="An event emitted whenever an annotation is made during the session.",
+        )
+    )
+    regions = SoftwareEvents(
+        "Regions.json",
+        name="Regions",
+        description="An event emitted whenever a new region is defined during the session.",
+    )
+    hardware_qa = optional(
+        SoftwareEvents(
+            "HardwareQA.json",
+            name="HardwareQA",
+            description="An event emitted whenever a hardware QA check warning is emitted during the session.",
+        )
+    )
+    light_source_output = SoftwareEvents(
+        "LightSourceOutput.json",
+        name="LightSourceOutput",
+        description="Stores the power of each light source (blue, uv, lime) used during the acquisition, and whether it is calibrated (power in uW) or driven by raw duty cycle (power is the duty cycle fraction, 0-1).",
+    )
 
 
-def render_dataset() -> str:
-    """Renders the dataset as a tree-like structure for visualization."""
-    from contraqctor.contract.utils import print_data_stream_tree_html
+class FipDataset(Dataset):
+    version = __semver__
 
-    return print_data_stream_tree_html(dataset(Path("<RootPath>")), show_missing_indicator=False, show_type=True)
+    raw_green = FipRawFrame("green.bin", description="Green camera channel raw frames.")
+    raw_red = FipRawFrame("red.bin", description="Red camera channel raw frames.")
+    raw_iso = FipRawFrame("iso.bin", description="Iso camera channel raw frames.")
+    background_raw_green = FipRawFrame(
+        "background_green.bin",
+        metadata_file="green_metadata.json",
+        description="Green camera channel raw background frames. This file is optional.",
+    )
+    background_raw_red = FipRawFrame(
+        "background_red.bin",
+        metadata_file="red_metadata.json",
+        description="Red camera channel raw background frames. This file is optional.",
+    )
+    background_raw_iso = FipRawFrame(
+        "background_iso.bin",
+        metadata_file="iso_metadata.json",
+        description="Iso camera channel raw background frames. This file is optional.",
+    )
+    green = csv.Csv(
+        "green.csv",
+        index="ReferenceTime",
+        description="Timeseries of integrated fluorescence for green camera channel.",
+    )
+    red = csv.Csv(
+        "red.csv", index="ReferenceTime", description="Timeseries of integrated fluorescence for red camera channel."
+    )
+    iso = csv.Csv(
+        "iso.csv", index="ReferenceTime", description="Timeseries of integrated fluorescence for iso camera channel."
+    )
+    background_green = csv.Csv(
+        "background_green.csv",
+        index="ReferenceTime",
+        description="Timeseries of integrated fluorescence for background green camera channel.",
+    )
+    background_red = csv.Csv(
+        "background_red.csv",
+        index="ReferenceTime",
+        description="Timeseries of integrated fluorescence for background red camera channel.",
+    )
+    background_iso = csv.Csv(
+        "background_iso.csv",
+        index="ReferenceTime",
+        description="Timeseries of integrated fluorescence for background iso camera channel.",
+    )
+    camera_green_iso_metadata = csv.Csv(
+        "camera_green_iso_metadata.csv",
+        index="ReferenceTime",
+        description="Metadata for the camera that acquires the iso and green channels",
+    )
+    camera_red_metadata = csv.Csv(
+        "camera_red_metadata.csv",
+        index="ReferenceTime",
+        description="Metadata for the camera that acquires the red channel",
+    )
+    regions = PydanticModel(
+        "regions.json",
+        model=RoiSettings,
+        description="Regions of interest used to integrate fluorescence in the raw frames.",
+    )
+    metadata = Metadata(
+        "Logs",
+        session=Session,
+        rig=AindPhysioFipRig,
+        task=AindPhysioFipTaskLogic,
+        task_path=Paths("task_output.json", "task_input.json"),
+        description="Session, rig and task logic of the acquisition (the *_output.json files, else *_input.json).",
+    )
+    software_events = FipSoftwareEvents(
+        "SoftwareEvents",
+        name="SoftwareEvents",
+        description="Software events generated by the workflow. The timestamps of these events are low precision and should not be used to align to physiology data.",
+    )
+
+
+versions = ContractVersions(
+    VersionRange(">=0.5", FipDataset),
+    VersionRange("<0.5", FipDataset, best_effort="no dedicated contract; loaded with the current contract"),
+)
+"""Contract registry: the version is read from the session's task file (sessions without one use the latest)."""
+
+dataset = versions.open

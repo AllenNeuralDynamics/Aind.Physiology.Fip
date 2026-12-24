@@ -53,25 +53,13 @@ def _copy_readme_assets() -> None:
 
 def _generate_dataset_html() -> None:
     try:
-        import re
+        from aind_physiology_fip.data_contract import FipDataset
+        from contraqctor.contract import describe_contract
+        from contraqctor.contract.render import to_html
 
-        import aind_physiology_fip.data_contract as contract
-
-        html = contract.render_dataset()
-
-        # Extract <style> block content and scope all rules under .dataset-tree
-        style_match = re.search(r"<style>(.*?)</style>", html, re.DOTALL)
-        raw_css = style_match.group(1) if style_match else ""
-        # Scope every rule: prepend .dataset-tree to each selector block
-        scoped_css = re.sub(r"(?m)^(\s*)(\w[\w\s,:.#-]*)\s*\{", r"\1.dataset-tree \2 {", raw_css)
-        # Remove the generic `body` scope rule (it would match .dataset-tree body)
-        scoped_css = scoped_css.replace(".dataset-tree body {", ".dataset-tree {")
-
-        # Extract <div class="tree">...</div> body content
-        body_match = re.search(r"<body>(.*?)</body>", html, re.DOTALL)
-        body_html = body_match.group(1).strip() if body_match else html
-
-        fragment = f'<style>{scoped_css}</style>\n<div class="dataset-tree">\n{body_html}\n</div>\n'
+        html = to_html(describe_contract(FipDataset))
+        # The fragment's CSS is already scoped to its own container.
+        fragment = f'<div class="dataset-tree">\n{html}\n</div>\n'
 
         out = ASSETS_DIR / "dataset_fragment.html"
         out.write_text(fragment, encoding="utf-8")

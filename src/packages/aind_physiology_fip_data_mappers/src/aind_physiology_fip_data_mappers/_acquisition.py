@@ -328,7 +328,7 @@ class AindAcquisitionDataMapper(DataMapper[acquisition.Acquisition]):
 
             # Extract the ROI settings from regions.json
             try:
-                regions = cast(RoiSettings, dataset(root=epoch)["regions"].read())
+                regions = dataset(root=epoch).regions.data
             except Exception as e:  # noqa: BLE001
                 logger.warning(f"Failed to read regions.json at {epoch}, skipping epoch: {e}")
                 continue
@@ -541,14 +541,14 @@ class AindAcquisitionDataMapper(DataMapper[acquisition.Acquisition]):
             # Try to extract session metadata if not already found
             if session is None:
                 try:
-                    session = _dataset["session_input"].read()
+                    session = _dataset.metadata.session.read()
                 except Exception as e:  # noqa: BLE001
                     logger.debug(f"No session_input found in dataset at {epoch}: {e}")
 
             # Try to extract rig configuration if not already found
             if rig is None:
                 try:
-                    rig = _dataset["rig_input"].read()
+                    rig = _dataset.metadata.rig.read()
                 except Exception as e:  # noqa: BLE001
                     logger.debug(f"No rig_input found in dataset at {epoch}: {e}")
                     continue

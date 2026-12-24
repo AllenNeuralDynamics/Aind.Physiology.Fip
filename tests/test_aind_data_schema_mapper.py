@@ -20,17 +20,9 @@ from aind_physiology_fip_data_mappers import (
     DataMapperCli,
 )
 from aind_physiology_fip_data_mappers._instrument import AindInstrumentDataMapper
-from contraqctor.contract import DataStream
 
 sys.path.append(".")
 from examples.example import mock_rig
-
-
-class MockCsv(DataStream[pd.DataFrame, Any]):
-    _inner_data: pd.DataFrame
-
-    def _reader(self, params: Any) -> pd.DataFrame:
-        return self._inner_data
 
 
 def _make_regions(**overrides: Any) -> RoiSettings:
@@ -70,12 +62,7 @@ def _make_epoch(root: Path, name: str, regions: RoiSettings | None) -> Path:
 
 def test_time_extraction_default():
     """Start and end times are read from the first and last CpuTime of the camera metadata."""
-    data_stream = MockCsv(
-        "camera_green_iso_metadata",
-        reader_params=object(),
-        description="Mock CSV data stream for testing.",
-    )
-    data_stream._inner_data = pd.DataFrame(
+    data = pd.DataFrame(
         {
             "CpuTime": [
                 "2025-07-18T19:03:19.000Z",
@@ -86,7 +73,7 @@ def test_time_extraction_default():
         }
     )
 
-    start_utc, end_utc = AindAcquisitionDataMapper._extract_from_df(data_stream.read())
+    start_utc, end_utc = AindAcquisitionDataMapper._extract_from_df(data)
     assert start_utc == datetime.fromisoformat("2025-07-18T19:03:19Z")
     assert end_utc == datetime.fromisoformat("2025-07-18T19:03:21+00:00")
 

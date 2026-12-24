@@ -33,6 +33,8 @@ namespace AindPhysiologyFip
     
         private FipCamera _cameraRed;
     
+        private WebCamera _webcam;
+    
         private LightSource _lightSourceUv;
     
         private LightSource _lightSourceBlue;
@@ -65,6 +67,7 @@ namespace AindPhysiologyFip
             _dataDirectory = other._dataDirectory;
             _cameraGreenIso = other._cameraGreenIso;
             _cameraRed = other._cameraRed;
+            _webcam = other._webcam;
             _lightSourceUv = other._lightSourceUv;
             _lightSourceBlue = other._lightSourceBlue;
             _lightSourceLime = other._lightSourceLime;
@@ -186,6 +189,25 @@ namespace AindPhysiologyFip
         }
     
         /// <summary>
+        /// Webcam used to take a picture when the workflow starts. If None, the webcam is disabled.
+        /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
+        [Newtonsoft.Json.JsonPropertyAttribute("webcam")]
+        [System.ComponentModel.DescriptionAttribute("Webcam used to take a picture when the workflow starts. If None, the webcam is di" +
+            "sabled.")]
+        public WebCamera Webcam
+        {
+            get
+            {
+                return _webcam;
+            }
+            set
+            {
+                _webcam = value;
+            }
+        }
+    
+        /// <summary>
         /// UV (415nm) light source
         /// </summary>
         [System.Xml.Serialization.XmlIgnoreAttribute()]
@@ -294,6 +316,7 @@ namespace AindPhysiologyFip
             stringBuilder.Append("DataDirectory = " + _dataDirectory + ", ");
             stringBuilder.Append("CameraGreenIso = " + _cameraGreenIso + ", ");
             stringBuilder.Append("CameraRed = " + _cameraRed + ", ");
+            stringBuilder.Append("Webcam = " + _webcam + ", ");
             stringBuilder.Append("LightSourceUv = " + _lightSourceUv + ", ");
             stringBuilder.Append("LightSourceBlue = " + _lightSourceBlue + ", ");
             stringBuilder.Append("LightSourceLime = " + _lightSourceLime + ", ");
@@ -2443,6 +2466,159 @@ namespace AindPhysiologyFip
 
 
     /// <summary>
+    /// UVC webcam used to take a picture of the experimental setup when the workflow starts.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0)")]
+    [System.ComponentModel.DescriptionAttribute("UVC webcam used to take a picture of the experimental setup when the workflow sta" +
+        "rts.")]
+    [Bonsai.WorkflowElementCategoryAttribute(Bonsai.ElementCategory.Source)]
+    [Bonsai.CombinatorAttribute(MethodName="Generate")]
+    public partial class WebCamera
+    {
+    
+        private string _deviceType;
+    
+        private BaseModel _calibration;
+    
+        private string _serialNumber;
+    
+        private int? _focus;
+    
+        private int? _exposure;
+    
+        public WebCamera()
+        {
+            _deviceType = "WebCamera";
+        }
+    
+        protected WebCamera(WebCamera other)
+        {
+            _deviceType = other._deviceType;
+            _calibration = other._calibration;
+            _serialNumber = other._serialNumber;
+            _focus = other._focus;
+            _exposure = other._exposure;
+        }
+    
+        [Newtonsoft.Json.JsonPropertyAttribute("device_type")]
+        public string DeviceType
+        {
+            get
+            {
+                return _deviceType;
+            }
+            set
+            {
+                _deviceType = value;
+            }
+        }
+    
+        /// <summary>
+        /// Calibration for the device.
+        /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
+        [Newtonsoft.Json.JsonPropertyAttribute("calibration")]
+        [System.ComponentModel.DescriptionAttribute("Calibration for the device.")]
+        public BaseModel Calibration
+        {
+            get
+            {
+                return _calibration;
+            }
+            set
+            {
+                _calibration = value;
+            }
+        }
+    
+        /// <summary>
+        /// USB serial number of the camera
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("serial_number", Required=Newtonsoft.Json.Required.Always)]
+        [System.ComponentModel.DescriptionAttribute("USB serial number of the camera")]
+        public string SerialNumber
+        {
+            get
+            {
+                return _serialNumber;
+            }
+            set
+            {
+                _serialNumber = value;
+            }
+        }
+    
+        /// <summary>
+        /// Manual focus value. If None, the camera keeps its current focus setting.
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("focus")]
+        [System.ComponentModel.DescriptionAttribute("Manual focus value. If None, the camera keeps its current focus setting.")]
+        public int? Focus
+        {
+            get
+            {
+                return _focus;
+            }
+            set
+            {
+                _focus = value;
+            }
+        }
+    
+        /// <summary>
+        /// Manual exposure (log2 seconds). If None, the camera keeps its current exposure setting.
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("exposure")]
+        [System.ComponentModel.DescriptionAttribute("Manual exposure (log2 seconds). If None, the camera keeps its current exposure se" +
+            "tting.")]
+        public int? Exposure
+        {
+            get
+            {
+                return _exposure;
+            }
+            set
+            {
+                _exposure = value;
+            }
+        }
+    
+        public System.IObservable<WebCamera> Generate()
+        {
+            return System.Reactive.Linq.Observable.Defer(() => System.Reactive.Linq.Observable.Return(new WebCamera(this)));
+        }
+    
+        public System.IObservable<WebCamera> Generate<TSource>(System.IObservable<TSource> source)
+        {
+            return System.Reactive.Linq.Observable.Select(source, _ => new WebCamera(this));
+        }
+    
+        protected virtual bool PrintMembers(System.Text.StringBuilder stringBuilder)
+        {
+            stringBuilder.Append("DeviceType = " + _deviceType + ", ");
+            stringBuilder.Append("Calibration = " + _calibration + ", ");
+            stringBuilder.Append("SerialNumber = " + _serialNumber + ", ");
+            stringBuilder.Append("Focus = " + _focus + ", ");
+            stringBuilder.Append("Exposure = " + _exposure);
+            return true;
+        }
+    
+        public override string ToString()
+        {
+            System.Text.StringBuilder stringBuilder = new System.Text.StringBuilder();
+            stringBuilder.Append(GetType().Name);
+            stringBuilder.Append(" { ");
+            if (PrintMembers(stringBuilder))
+            {
+                stringBuilder.Append(" ");
+            }
+            stringBuilder.Append("}");
+            return stringBuilder.ToString();
+        }
+    }
+
+
+    /// <summary>
     /// ZeroMQ connection settings.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0)")]
@@ -2633,6 +2809,11 @@ namespace AindPhysiologyFip
             return Process<Session>(source);
         }
 
+        public System.IObservable<string> Process(System.IObservable<WebCamera> source)
+        {
+            return Process<WebCamera>(source);
+        }
+
         public System.IObservable<string> Process(System.IObservable<ZmqConnection> source)
         {
             return Process<ZmqConnection>(source);
@@ -2664,6 +2845,7 @@ namespace AindPhysiologyFip
     [System.Xml.Serialization.XmlIncludeAttribute(typeof(Bonsai.Expressions.TypeMapping<Point2f>))]
     [System.Xml.Serialization.XmlIncludeAttribute(typeof(Bonsai.Expressions.TypeMapping<RoiSettings>))]
     [System.Xml.Serialization.XmlIncludeAttribute(typeof(Bonsai.Expressions.TypeMapping<Session>))]
+    [System.Xml.Serialization.XmlIncludeAttribute(typeof(Bonsai.Expressions.TypeMapping<WebCamera>))]
     [System.Xml.Serialization.XmlIncludeAttribute(typeof(Bonsai.Expressions.TypeMapping<ZmqConnection>))]
     public partial class DeserializeFromJson : Bonsai.Expressions.SingleArgumentExpressionBuilder
     {

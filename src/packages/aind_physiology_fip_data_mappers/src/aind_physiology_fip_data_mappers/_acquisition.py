@@ -328,7 +328,7 @@ class AindAcquisitionDataMapper(DataMapper[acquisition.Acquisition]):
 
             # Extract the ROI settings from regions.json
             try:
-                regions = cast(RoiSettings, dataset(root=epoch)["regions"].read())
+                regions = dataset(root=epoch).regions.data
             except Exception as e:  # noqa: BLE001
                 logger.warning(f"Failed to read regions.json at {epoch}, skipping epoch: {e}")
                 continue

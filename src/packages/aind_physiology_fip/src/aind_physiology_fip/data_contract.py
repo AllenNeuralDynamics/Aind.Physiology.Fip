@@ -1,13 +1,22 @@
 import dataclasses
 import json
 import logging
-import os
 import typing as t
 from pathlib import Path
 
 import numpy as np
 from aind_behavior_services.session import Session
-from contraqctor.contract import Collection, Dataset, Metadata, Paths, Reader, csv, optional
+from contraqctor.contract import (
+    Collection,
+    ContractVersions,
+    Dataset,
+    Metadata,
+    Paths,
+    Reader,
+    VersionRange,
+    csv,
+    optional,
+)
 from contraqctor.contract.json import PydanticModel, SoftwareEvents
 
 from aind_physiology_fip import __semver__
@@ -198,5 +207,10 @@ class FipDataset(Dataset):
     )
 
 
-def dataset(root: os.PathLike) -> FipDataset:
-    return FipDataset(root, name="fip")
+versions = ContractVersions(
+    VersionRange(">=0.5", FipDataset),
+    VersionRange("<0.5", FipDataset, best_effort="no dedicated contract; loaded with the current contract"),
+)
+"""Contract registry: the version is read from the session's task file (sessions without one use the latest)."""
+
+dataset = versions.open

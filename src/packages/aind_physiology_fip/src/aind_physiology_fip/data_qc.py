@@ -85,6 +85,10 @@ class FipChannelSignalTestSuite(Suite):
     # ROI_N is the column name; Keep Fiber_ for backward compatibility.
     _reg_exp_ = r"(?:ROI|Fiber)_\d+"
 
+    # An ROI sample is clipped when it is at or beyond either end of the uint16 range (0-65535).
+    SATURATION_THRESHOLD: t.ClassVar[int] = 65534
+    CLIPPING_FLOOR: t.ClassVar[int] = 1
+
     def __init__(
         self,
         color_channel: contract.csv.Csv,
@@ -141,6 +145,26 @@ class FipChannelSignalTestSuite(Suite):
                     True,
                     f"No sudden changes detected in channel {ch}.",
                 )
+
+    def test_saturation(self):
+        """
+        Check that every ROI stays within the dynamic range of the sensor.
+
+        Reports the mean of the signal and the fraction of samples clipped at either end of the range,
+        and fails if any sample is clipped, since clipped samples are lost information."""
+        data_cols = [col for col in self.data.columns if re.match(self._reg_exp_, col)]
+        for ch in data_cols:
+            signal = self.data[ch]
+            clipped_fraction = float(np.mean((signal >= self.SATURATION_THRESHOLD) | (signal <= self.CLIPPING_FLOOR)))
+            result = {"mean": float(signal.mean()), "clipped_fraction": clipped_fraction}
+            message = (
+                f"{clipped_fraction:.2%} of samples in channel {ch} are clipped "
+                f"(outside {self.CLIPPING_FLOOR}-{self.SATURATION_THRESHOLD}); mean signal {result['mean']:.1f}."
+            )
+            if clipped_fraction > 0:
+                yield self.fail_test(result, message)
+            else:
+                yield self.pass_test(result, message)
 
 
 class FipAcquisitionTestSuite(Suite):

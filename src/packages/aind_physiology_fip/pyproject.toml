@@ -21,6 +21,7 @@ Changelog = "https://github.com/AllenNeuralDynamics/Aind.Physiology.Fip/releases
 
 [project.optional-dependencies]
 data = ["contraqctor>=0.7.1,<0.8", "opencv-python"]
+protocol = ["sprigpy>=0.2.0"]
 
 [project.scripts]
 fip = "aind_physiology_fip.cli:main"

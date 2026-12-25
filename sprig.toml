@@ -1,0 +1,7 @@
+# Generated protocol code: `uv run fip regenerate` (CI checks that nothing changes).
+
+[[protocol]]
+spec = "protocol.yml"
+python = "src/packages/aind_physiology_fip/src/aind_physiology_fip/protocol.py"
+bonsai = "src/Extensions"
+namespace = "AindPhysiologyFip.Protocol"
